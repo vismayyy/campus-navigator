@@ -77,7 +77,7 @@
            background: linear-gradient(to bottom, var(--fog) 0%, var(--fog) 10%, transparent 42%); }
     #mapWrap.tilt #fog { opacity: 1; }
     /* stand the pins and labels back up so they do not look squashed in 3D */
-    #mapWrap.tilt .pin, #mapWrap.tilt .lbl, #mapWrap.tilt .w-dot { scale: 1 1.55; }
+    #mapWrap.tilt .pin, #mapWrap.tilt .lbl, #mapWrap.tilt .w-dot, #mapWrap.tilt .me-dot { scale: 1 1.55; }
     #map.tool-on, #map.tool-on .leaflet-interactive { cursor: crosshair; }
 
     #errbox {
@@ -98,7 +98,7 @@
     #panel {
       position: fixed; z-index: 1200; top: 14px; left: 14px; bottom: 14px; width: 330px;
       display: flex; flex-direction: column; padding: 16px; overflow: hidden;
-      animation: slideIn .6s ease backwards; transition: transform .35s ease, opacity .35s ease;
+      animation: slideIn .7s cubic-bezier(.22,1,.36,1) backwards; transition: transform .5s cubic-bezier(.22,1,.36,1), opacity .35s ease;
     }
     #panel.hidden { transform: translateX(-120%); opacity: 0; pointer-events: none; }
     @keyframes slideIn { from { transform: translateX(-60px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -186,7 +186,7 @@
       border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--pin) * 0.5);
       background: var(--solid); border: 2.5px solid var(--c);
       box-shadow: 0 0 14px var(--c), 0 4px 10px rgba(0,0,0,.4);
-      animation: drop .5s ease backwards;
+      animation: drop .6s cubic-bezier(.3,1.5,.5,1) var(--d, 0ms) backwards;
       transition: width .2s, height .2s, margin .2s, font-size .2s, transform .2s, scale .9s ease;
     }
     .pin:hover { transform: scale(1.2); }
@@ -435,10 +435,94 @@
       .leaflet-control-zoom { display: none; }   /* phones use pinch-to-zoom; the buttons were hidden behind the panel */
     }
 
-    @media (max-width: 700px) { .tour-txt { display: none; } }
+
+    /* ---------- MOTION (animations and transitions) ---------- */
+    /* place cards in the list: slide up one after another */
+    .card { animation: cardIn .45s cubic-bezier(.2,.9,.3,1) backwards; animation-delay: calc(min(var(--i, 0), 10) * 35ms); }
+    @keyframes cardIn { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* place popup: pops up from the pin */
+    .glass-pop .leaflet-popup-content-wrapper { transform-origin: 50% 100%; animation: popUp .38s cubic-bezier(.2,1.3,.4,1) backwards; }
+    @keyframes popUp { from { transform: translateY(10px) scale(.88); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* chips and buttons: lift on hover, squash when pressed, pop when chosen */
+    .chip, .btn, .pop-btns button { -webkit-tap-highlight-color: transparent; }
+    .chip:hover, .btn:hover { transform: translateY(-1px); }
+    .chip:active, .btn:active, .pop-btns button:active { transform: scale(.92); transition-duration: .08s; }
+    .chip.active { animation: chipPop .4s cubic-bezier(.3,1.6,.5,1); }
+    @keyframes chipPop { 0% { transform: scale(.85); } 100% { transform: scale(1); } }
+
+    /* selected pin: hops */
+    .pin.active { animation: drop .6s cubic-bezier(.3,1.5,.5,1) var(--d, 0ms) backwards, pinHop .65s cubic-bezier(.3,1.6,.5,1); }
+    @keyframes pinHop {
+      0%   { transform: scale(1.25); }
+      35%  { transform: translateY(-16px) scale(1.5); }
+      65%  { transform: translateY(0) scale(1.15); }
+      100% { transform: scale(1.25); }
+    }
+
+    /* fly-to: rings spread out from the place when the map arrives */
+    .land { position: relative; width: 10px; height: 10px; pointer-events: none; }
+    .land i { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+              border: 2px solid var(--accent2); opacity: 0; animation: landRing 1.8s ease-out forwards; }
+    .land i:nth-child(2) { animation-delay: .3s; }
+    .land i:nth-child(3) { animation-delay: .6s; }
+    @keyframes landRing { 0% { transform: scale(.2); opacity: .95; } 100% { transform: scale(4.5); opacity: 0; } }
+
+    /* your location: glowing, pulsing blue dot */
+    .me-dot { position: relative; width: 22px; height: 22px; }
+    .me-dot .me-ring { position: absolute; inset: 0; border-radius: 50%; background: rgba(59,130,246,.5); animation: mePulse 2.2s ease-out infinite; }
+    .me-dot .me-ring.r2 { animation-delay: 1.1s; }
+    .me-dot .me-core { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+                       background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 12px 3px rgba(59,130,246,.8), 0 2px 6px rgba(0,0,0,.35); }
+    @keyframes mePulse { from { transform: scale(.4); opacity: .9; } to { transform: scale(2.8); opacity: 0; } }
+
+    /* splash screen */
+    #splash {
+      position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      background: radial-gradient(circle at 50% 38%, #2b4a8a 0%, #1a2a4a 55%, #0d1526 100%); color: #fff; text-align: center; padding: 20px;
+      font-family: 'Poppins', 'Noto Sans Kannada', sans-serif; transition: opacity .6s ease, visibility .6s;
+    }
+    #splash.out { opacity: 0; visibility: hidden; }
+    .splash-logo-wrap { position: relative; width: 104px; height: 104px; display: grid; place-items: center; }
+    .splash-logo-wrap::before { content: ''; position: absolute; inset: 0; border-radius: 28px; border: 2px solid rgba(255,255,255,.55); animation: splashRing 1.8s ease-out infinite; }
+    .splash-logo { width: 92px; height: 92px; border-radius: 24px; background: #fff; object-fit: contain; box-shadow: 0 10px 30px rgba(0,0,0,.45);
+                   animation: splashLogo .9s cubic-bezier(.2,1.4,.4,1) backwards; }
+    .splash-title { font-weight: 700; font-size: 22px; letter-spacing: .3px; margin-top: 10px; animation: splashUp .7s ease .3s backwards; }
+    .splash-sub { font-size: 12px; opacity: .75; animation: splashUp .7s ease .5s backwards; }
+    .splash-bar { width: 150px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; margin-top: 18px; }
+    .splash-bar i { display: block; height: 100%; width: 100%; border-radius: 3px; background: linear-gradient(90deg, #7c5cff, #00c2ff);
+                    transform-origin: left; animation: splashBar 1.6s ease-in-out forwards; }
+    @keyframes splashLogo { from { transform: scale(.55) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes splashUp { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: .999; } }
+    @keyframes splashBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes splashRing { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+
+    /* people who turn on "reduce motion" on their phone get no animations */
+    @media (prefers-reduced-motion: reduce) {
+      .card, .pin, .pin.active, .chip.active, .glass-pop .leaflet-popup-content-wrapper,
+      .land i, .me-dot .me-ring, .splash-logo, .splash-title, .splash-sub, .splash-bar i, .splash-logo-wrap::before { animation: none !important; }
+      .chip:hover, .btn:hover, .chip:active, .btn:active { transform: none; }
+    }
   </style>
 </head>
 <body data-theme="dark">
+
+  <div id="splash" aria-hidden="true">
+    <div class="splash-logo-wrap"><img class="splash-logo" src="icons/icon-192.png" alt="" onerror="this.style.display='none'"></div>
+    <div class="splash-title">APS College Navigator</div>
+    <div class="splash-sub">A.P.S. College of Engineering · Bengaluru</div>
+    <div class="splash-bar"><i></i></div>
+  </div>
+  <script>
+    (function () {
+      var sp = document.getElementById('splash'), t0 = Date.now(), done = false;
+      try { if (sessionStorage.getItem('splashSeen') === '1') { sp.remove(); return; } sessionStorage.setItem('splashSeen', '1'); } catch (e) {}
+      function hide() { if (done) return; done = true; sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 800); }
+      window.addEventListener('load', function () { setTimeout(hide, Math.max(0, 1700 - (Date.now() - t0))); });
+      setTimeout(hide, 4000);      // never get stuck, even on a slow network
+    })();
+  </script>
 
   <div id="mapWrap">
     <div id="map"></div>
@@ -476,7 +560,6 @@
     <button class="btn" id="themeBtn" title="Switch between dark and bright" data-i18n-title="themeTip"></button>
     <button class="btn" id="langBtn" title="Switch language" data-i18n-title="langTip"></button>
     <button class="btn" id="installBtn" title="Install the app on your phone" data-i18n-title="installTip">📲<span class="inst-txt" data-i18n="installTxt"> Install</span></button>
-    <button class="btn" id="tourBtn" title="Campus tour" data-i18n-title="tourTip">🎒<span class="tour-txt" data-i18n="tourTxt"> Tour</span></button>
     <div class="divider" id="toolDivider"></div>
     <button class="btn" id="toolBtn">📍 Path tool: OFF</button>
   </div>
@@ -693,8 +776,6 @@
         walkDist: "Walk {d}", uturn: "Make a U-turn", sharpR: "Take a sharp right", sharpL: "Take a sharp left",
         turnR: "Turn right", turnL: "Turn left", bearR: "Bear right", bearL: "Bear left",
         installTxt: " Install", installTip: "Install the app on your phone",
-        tourTxt: " Tour", tourTip: "Take a campus tour",
-        tourHud: "🎒 Stop {i}/{n} · {name}", tourDone: "🎒 Tour complete", tourNoRoute: "Sorry, the tour route is not ready yet.",
         instTitle: "📲 Install the app",
         instAndroid: "Open this link in Chrome (if you came from WhatsApp or Instagram, tap ⋮ and choose “Open in Chrome”)|Tap the ⋮ (three dots) at the top right|Tap “Install app” or “Add to Home screen”",
         instIOS: "Open this link in Safari|Tap the Share icon (square with an arrow pointing up) at the bottom|Scroll down and tap “Add to Home Screen”, then tap “Add”",
@@ -747,8 +828,6 @@
         walkDist: "{d} ನಡೆಯಿರಿ", uturn: "ಯು-ಟರ್ನ್ ಮಾಡಿ", sharpR: "ತೀವ್ರವಾಗಿ ಬಲಕ್ಕೆ ತಿರುಗಿ", sharpL: "ತೀವ್ರವಾಗಿ ಎಡಕ್ಕೆ ತಿರುಗಿ",
         turnR: "ಬಲಕ್ಕೆ ತಿರುಗಿ", turnL: "ಎಡಕ್ಕೆ ತಿರುಗಿ", bearR: "ಸ್ವಲ್ಪ ಬಲಕ್ಕೆ ತಿರುಗಿ", bearL: "ಸ್ವಲ್ಪ ಎಡಕ್ಕೆ ತಿರುಗಿ",
         installTxt: " ಇನ್‌ಸ್ಟಾಲ್", installTip: "ಆ್ಯಪ್ ಅನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
-        tourTxt: " ಟೂರ್", tourTip: "ಕ್ಯಾಂಪಸ್ ಟೂರ್ ಮಾಡಿ",
-        tourHud: "🎒 ನಿಲ್ದಾಣ {i}/{n} · {name}", tourDone: "🎒 ಟೂರ್ ಮುಗಿಯಿತು", tourNoRoute: "ಕ್ಷಮಿಸಿ, ಟೂರ್ ದಾರಿ ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ.",
         instTitle: "📲 ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
         instAndroid: "ಈ ಲಿಂಕ್ ಅನ್ನು Chrome ನಲ್ಲಿ ತೆರೆಯಿರಿ (WhatsApp ಅಥವಾ Instagram ನಿಂದ ಬಂದಿದ್ದರೆ ⋮ ಒತ್ತಿ “Open in Chrome” ಆಯ್ಕೆಮಾಡಿ)|ಮೇಲಿನ ಬಲಭಾಗದ ⋮ (ಮೂರು ಚುಕ್ಕೆ) ಒತ್ತಿ|“Install app” ಅಥವಾ “Add to Home screen” ಒತ್ತಿ",
         instIOS: "ಈ ಲಿಂಕ್ ಅನ್ನು Safari ನಲ್ಲಿ ತೆರೆಯಿರಿ|ಕೆಳಗಿನ Share ಐಕಾನ್ ಒತ್ತಿ (ಮೇಲ್ಮುಖ ಬಾಣವಿರುವ ಚೌಕ)|ಕೆಳಗೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ “Add to Home Screen” ಒತ್ತಿ, ನಂತರ “Add” ಒತ್ತಿ",
@@ -902,7 +981,7 @@
       const t = TYPE[f.type];
       return L.divIcon({
         className: '',
-        html: `<div class="pin" style="--c:${t.color}"><span>${t.emoji}</span></div>`,
+        html: `<div class="pin" style="--c:${t.color};--d:${(f.id % 14) * 45}ms"><span>${t.emoji}</span></div>`,
         iconSize: [36, 36], iconAnchor: [18, 18], popupAnchor: [0, -22]
       });
     }
@@ -996,8 +1075,23 @@
     const searchBox = document.getElementById('search');
     let activeType = 'All';
 
+    let landRing = null, landTimer = 0;
+    function landingRing(lat, lng, delay) {              // rings spread out from the place once the map arrives
+      clearTimeout(landTimer);
+      if (landRing) { map.removeLayer(landRing); landRing = null; }
+      landTimer = setTimeout(() => {
+        const r = L.marker([lat, lng], {
+          interactive: false, keyboard: false, zIndexOffset: -500,
+          icon: L.divIcon({ className: '', html: '<div class="land"><i></i><i></i><i></i></div>', iconSize: [10, 10], iconAnchor: [5, 5] })
+        }).addTo(map);
+        landRing = r;
+        setTimeout(() => { if (landRing === r) { map.removeLayer(r); landRing = null; } }, 2600);
+      }, delay);
+    }
+
     function selectFacility(f) {
-      map.flyTo([f.lat, f.lng], 19, { duration: 1.2 });
+      map.flyTo([f.lat, f.lng], 19, { duration: 1.4, easeLinearity: 0.25 });
+      landingRing(f.lat, f.lng, 1100);
       markers[f.id].openPopup();
       setActive(f.id);
       if (window.innerWidth <= 700) document.getElementById('panel').classList.add('hidden');
@@ -1035,9 +1129,10 @@
 
       // list
       listDiv.innerHTML = '';
-      items.forEach(f => {
+      items.forEach((f, idx) => {
         const ty = TYPE[f.type];
         const div = document.createElement('div');
+        div.style.setProperty('--i', idx);
         div.className = 'card' + (f.id === selectedId ? ' active' : '');
         div.dataset.id = f.id;
         div.innerHTML = `
@@ -1561,8 +1656,11 @@
       const rad = Math.min(acc || 0, 150);
       if (!meDot) {
         meCircle = L.circle([lat, lng], { radius: rad, color: '#3b82f6', weight: 1, fillColor: '#3b82f6', fillOpacity: 0.15 }).addTo(meLayer);
-        meDot = L.circleMarker([lat, lng], { radius: 8, color: '#ffffff', weight: 3, fillColor: '#3b82f6', fillOpacity: 1 })
-          .bindTooltip(T('youAreHere'), { direction: 'top' }).addTo(meLayer);
+        meDot = L.marker([lat, lng], {
+          icon: L.divIcon({ className: 'me-icon', html: '<div class="me-dot"><span class="me-ring"></span><span class="me-ring r2"></span><span class="me-core"></span></div>',
+                            iconSize: [22, 22], iconAnchor: [11, 11], tooltipAnchor: [0, -10] }),
+          zIndexOffset: 600, keyboard: false
+        }).bindTooltip(T('youAreHere'), { direction: 'top' }).addTo(meLayer);
       } else {
         meCircle.setLatLng([lat, lng]); meCircle.setRadius(rad); meDot.setLatLng([lat, lng]);
       }
@@ -1763,7 +1861,6 @@
     let flyTimer = 0, tiltTimer = 0, panelWasHidden = false, flyWalker = null, flyGlow = null, flyCore = null;
     let flyMode = 'tilt';                       // 'gl' = real 3D, 'tilt' = fallback
     let gl = null, glWalker = null, glMarkers = [], glPins = [], glBear = 0, glLoadTimer = 0, glFrameNo = 0;
-    let tourData = null, tourHold = 0;           // campus tour: the stops and a short pause at each one
 
     // Height (metres) of the coloured landmark block drawn at each place. These blocks make sure every
     // place is visible in 3D even where OpenStreetMap has no building drawn. Change the numbers freely.
@@ -1802,10 +1899,6 @@
     const flyEase = t => 0.5 * t + 0.5 * (0.5 - 0.5 * Math.cos(Math.PI * t));   // gentle start and stop
     function flyLabel(s) {                      // text in the bottom bar: distance and time left, or Arrived
       const el = document.getElementById('flyTxt');
-      if (tourData) {
-        el.textContent = flyDone ? T('tourDone') : T('tourHud', { i: tourData.at + 1, n: tourData.stops.length, name: pname(tourData.stops[tourData.at].f) });
-        return;
-      }
       if (flyDone) { el.textContent = T('arrivedHud'); return; }
       if (s === undefined) { el.textContent = T('fly3d'); return; }
       const left = Math.max(0, flyData.total - s);
@@ -1989,8 +2082,7 @@
         try { gl.addImage('routearrow', x.getImageData(0, 0, 32, 32)); } catch (err) {}
       });
       // only the START and END places get a pin in the 3D preview (no other icons)
-      const keepIds = tourData ? tourData.stops.map(x => x.f.id) : [a, b];
-      glPins = facilities.filter(f => keepIds.includes(f.id)).map(f => ({ f, el: glPinEl(f, true), end: true }));
+      glPins = facilities.filter(f => f.id === a || f.id === b).map(f => ({ f, el: glPinEl(f, true), end: true }));
       glMarkers = glPins.map(o => new maplibregl.Marker({ element: o.el, anchor: 'center' })
         .setLngLat([o.f.lng, o.f.lat]).addTo(gl));
       const wrap = document.createElement('div');
@@ -2022,22 +2114,15 @@
       flyTimer = setTimeout(() => { if (!flyOn) return; flyLast = performance.now(); flyRaf = requestAnimationFrame(flyFrame); }, 1100);   // after the tilt-in
     }
 
-    function startFly(tourArg) {
-      const tour = (tourArg && tourArg.stops) ? tourArg : null;      // startFly() from a button passes no tour
-      if ((!lastRoute && !tour) || flyOn) return;
-      const pts = tour ? tour.pts : pts_of(lastRoute);
+    function startFly() {
+      if (!lastRoute || flyOn) return;
+      const pts = pts_of(lastRoute);
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hav(pts[i - 1], pts[i]));
       const total = cum[cum.length - 1];
       if (pts.length < 2 || total < 5) return;
-      flyData = { pts, cum, total, idx: 0, dur: (tour ? Math.min(75, Math.max(25, total / 28)) : Math.min(40, Math.max(7, total / 45))) * 1000,
+      flyData = { pts, cum, total, idx: 0, dur: Math.min(40, Math.max(7, total / 45)) * 1000,
                   zoom: total < 450 ? 19 : 18, glZoom: total < 450 ? 19 : 18.5 };
-      tourData = tour;
-      if (tourData) {
-        tourData.stops.forEach(st => { st.s = cum[st.idx]; });
-        tourData.next = 1; tourData.at = 0;
-        tourHold = performance.now() + 4300;      // stay at the first stop for a moment, then start walking
-      }
       flyOn = true; flyPaused = false; flyDone = false; flyT = 0;
       flySpeed = 1; document.getElementById('flySpeed').textContent = '1×';
       map.closePopup();
@@ -2055,7 +2140,7 @@
         try { startGL(); return; }
         catch (e) { console.warn('Real 3D failed, using the tilted view instead:', e); glTeardown(); flyMode = 'tilt'; }
       }
-      flyHideOtherPins(tourData ? tourData.stops.map(x => x.f.id) : [dirFrom.value === 'me' ? null : Number(dirFrom.value), Number(dirTo.value)]);
+      flyHideOtherPins([dirFrom.value === 'me' ? null : Number(dirFrom.value), Number(dirTo.value)]);
       startTilt();
     }
 
@@ -2070,8 +2155,7 @@
     function flyFrame(now) {
       if (!flyOn) return;
       const dt = now - flyLast; flyLast = now;
-      const holding = tourData && now < tourHold;                    // standing at a tour stop
-      if (!flyPaused && !flyDone && !holding) flyT = Math.min(1, flyT + dt * flySpeed / flyData.dur);
+      if (!flyPaused && !flyDone) flyT = Math.min(1, flyT + dt * flySpeed / flyData.dur);
       const p = flyEase(flyT);
       const s = p * flyData.total, pts = flyData.pts, cum = flyData.cum;
       let i = flyData.idx;
@@ -2104,7 +2188,6 @@
         map.panBy(off, { animate: false });
       }
 
-      if (tourData) tourCheck(s, now);
       updateHud(flyT);
       if (flyT < 1) flyLabel(s);
       if (flyT >= 1) {
@@ -2130,7 +2213,6 @@
           map.setView(a, flyData.zoom, { animate: false });
           flyGlow.setLatLngs([a]); flyCore.setLatLngs([a]); flyWalker.setLatLng(a);
         }
-        if (tourData) { tourData.next = 1; tourData.at = 0; tourHold = performance.now() + 2500; }
         flyLabel(0);
         flyLast = performance.now();
         cancelAnimationFrame(flyRaf);
@@ -2145,7 +2227,6 @@
     function stopFly() {
       if (!flyOn) return;
       flyOn = false;
-      if (tourData) { tourData = null; tourHold = 0; }
       cancelAnimationFrame(flyRaf); clearTimeout(flyTimer);
       document.getElementById('flyHud').classList.remove('show');
       document.body.classList.remove('flying');
@@ -2163,44 +2244,6 @@
         if (!flyOn && lastRoute) map.fitBounds(L.latLngBounds(pts_of(lastRoute)), { padding: [70, 70], maxZoom: 19 });
       }, 1000);
     }
-    // ================= CAMPUS TOUR =================
-    // The stops, in order (place numbers). Change this list to change the tour.
-    const TOUR_STOPS = [1, 7, 10, 11, 15, 4, 8];   // Main Gate, Admin Block, Library, Canteen, Temple, College of Engineering, Placement Center
-
-    function buildTour() {
-      const stops = [], pts = [];
-      let prevId = null;
-      TOUR_STOPS.forEach(id => {
-        const f = facilities.find(x => x.id === id);
-        if (!f) return;
-        if (prevId === null) { pts.push([f.lat, f.lng]); stops.push({ f, idx: 0 }); prevId = id; return; }
-        const r = shortestPath(prevId, id);
-        if (!r) return;                                   // no walkable path to this place: skip it
-        pts_of(r).forEach((pt, k) => { if (k > 0) pts.push(pt); });
-        stops.push({ f, idx: pts.length - 1 });
-        prevId = id;
-      });
-      return stops.length >= 2 ? { pts, stops, next: 1, at: 0 } : null;
-    }
-    function startTour() {
-      if (flyOn) return;
-      const t = buildTour();
-      if (!t) { alert(T('tourNoRoute')); return; }
-      startFly(t);
-    }
-    function tourCheck(s, now) {                          // called every frame while a tour plays
-      const st = tourData.stops;
-      while (tourData.next > 1 && st[tourData.next - 1].s > s + 8) tourData.next--;       // bar dragged backwards
-      tourData.at = Math.max(0, tourData.next - 1);
-      let hit = -1;
-      while (st[tourData.next] && s >= st[tourData.next].s - 2) { hit = tourData.next; tourData.next++; }
-      if (hit >= 0) {
-        tourData.at = hit;
-        tourHold = now + 3200;                            // stand still for a moment at each stop
-      }
-    }
-    document.getElementById('tourBtn').onclick = startTour;
-
     document.getElementById('flyPause').onclick = flyToggle;
     document.getElementById('flySpeed').onclick = () => {
       flySpeed = flySpeed === 1 ? 2 : (flySpeed === 2 ? 3 : 1);
@@ -2371,7 +2414,8 @@
           updateDirections();
         } else {
           setActive(to.id);
-          map.flyTo([to.lat, to.lng], 18, { duration: 1 });
+          map.flyTo([to.lat, to.lng], 18, { duration: 1.2, easeLinearity: 0.25 });
+          landingRing(to.lat, to.lng, 900);
           if (q.get('go') === '1') startTracking();
           else dirResult.innerHTML = '<p class="dir-hint">📍 Tap the 📍 button to start from where you are, or choose a starting point (A).</p>';
         }
