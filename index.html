@@ -504,6 +504,65 @@
       .land i, .me-dot .me-ring, .splash-logo, .splash-title, .splash-sub, .splash-bar i, .splash-logo-wrap::before { animation: none !important; }
       .chip:hover, .btn:hover, .chip:active, .btn:active { transform: none; }
     }
+
+    /* ---------- EXTRA POLISH (looks) ---------- */
+    /* title: slow colour shimmer; logo: soft breathing glow */
+    .brand h1 { background: linear-gradient(90deg, var(--text) 0%, var(--accent) 35%, var(--accent2) 65%, var(--text) 100%); background-size: 300% 100%;
+                -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: shimmerText 7s linear infinite; }
+    @keyframes shimmerText { from { background-position: 0% 0; } to { background-position: -300% 0; } }
+    .logo { animation: logoGlow 3.2s ease-in-out infinite; }
+    @keyframes logoGlow { 0%, 100% { box-shadow: var(--glow); } 50% { box-shadow: 0 0 26px var(--accent), 0 0 10px var(--accent2); } }
+
+    /* thin moving light along the top edge of the panel */
+    #panel::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; pointer-events: none; opacity: .9;
+                     background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent); background-size: 200% 100%; animation: sheenLine 5s linear infinite; }
+    @keyframes sheenLine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+    /* soft dark edges around the map, so the middle stands out */
+    #mapWrap::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+                      background: radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.32) 100%); }
+    body[data-theme="light"] #mapWrap::after { background: radial-gradient(ellipse at center, transparent 60%, rgba(60,60,130,.14) 100%); }
+
+    /* list: neat scrollbar and a gentle fade where cards slide out of view */
+    #list { scrollbar-width: thin; scrollbar-color: var(--accent) transparent;
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 22px), transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 22px), transparent 100%); }
+    #list::-webkit-scrollbar-thumb { background: linear-gradient(var(--accent), var(--accent2)); }
+
+    /* cards: a light that follows your finger or mouse */
+    .card { position: relative; overflow: hidden; }
+    .card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s;
+                    background: radial-gradient(170px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.14), transparent 62%); }
+    body[data-theme="light"] .card::before { background: radial-gradient(170px circle at var(--mx, 50%) var(--my, 50%), rgba(99,102,241,.16), transparent 62%); }
+    .card:hover::before, .card:active::before { opacity: 1; }
+
+    /* search box: glow grows when you tap it */
+    #search { transition: border-color .25s, box-shadow .35s; }
+    #search:focus { box-shadow: var(--glow), 0 0 0 4px rgba(0,240,255,.10); }
+    body[data-theme="light"] #search:focus { box-shadow: var(--glow), 0 0 0 4px rgba(99,102,241,.12); }
+
+    /* buttons and chips: ripple where you press */
+    :where(.btn, .chip) { position: relative; overflow: hidden; }
+    .ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,.45); transform: scale(0); opacity: .9; pointer-events: none; animation: ripple .6s ease-out forwards; }
+    @keyframes ripple { to { transform: scale(1); opacity: 0; } }
+    .btn.primary { background-size: 200% 200%; animation: gradShift 6s ease infinite; }
+    @keyframes gradShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+    /* "Open now" badge: little live dot */
+    .ob.open::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: #22c55e; vertical-align: 1px;
+                       animation: liveDot 1.6s ease-in-out infinite; }
+    @keyframes liveDot { 0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,.7); } 50% { box-shadow: 0 0 0 5px rgba(34,197,94,0); } }
+
+    /* route line: soft glow */
+    .route-glow { filter: drop-shadow(0 0 5px var(--accent)); }
+
+    /* dark/bright switch: the whole screen cross-fades (phones that support it) */
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .55s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .brand h1, .logo, #panel::before, .ob.open::before, .btn.primary, .ripple { animation: none !important; }
+      .brand h1 { -webkit-text-fill-color: currentColor; background: none; color: var(--text); }
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -1438,24 +1497,46 @@
       dirFrom.value = keep[0]; dirTo.value = keep[1];
     }
 
-    function drawRoute() {
+    let lastDrawnKey = '';
+    function animateLine(poly, ms) {             // the line draws itself from start to end
+      const el = poly.getElement && poly.getElement();
+      if (!el || !el.getTotalLength) return;
+      let len = 0;
+      try { len = el.getTotalLength(); } catch (e) { return; }
+      if (!isFinite(len) || len < 1) return;
+      el.style.transition = 'none';
+      el.style.strokeDasharray = len + ' ' + len;
+      el.style.strokeDashoffset = len;
+      el.getBoundingClientRect();                // lets the browser notice the starting state
+      el.style.transition = 'stroke-dashoffset ' + ms + 'ms ease';
+      el.style.strokeDashoffset = 0;
+      setTimeout(() => { el.style.transition = ''; el.style.strokeDasharray = ''; el.style.strokeDashoffset = ''; }, ms + 100);
+    }
+
+    function drawRoute(animate) {
       routeLayer.clearLayers();
       if (!lastRoute) return;
       const c = accentColor();
       const pts = lastRoute.nodes.map(i => [G.nodes[i].lat, G.nodes[i].lng]);
       const flags = lastRoute.approx;
-      L.polyline(pts, { color: '#ffffff', weight: 10, opacity: 0.85, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
+      const under = L.polyline(pts, { color: '#ffffff', weight: 10, opacity: 0.85, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
+      const drawn = [];
       let run = [pts[0]], runApprox = flags[1];
       const flush = () => {
-        L.polyline(run, runApprox
+        const pl = L.polyline(run, runApprox
           ? { color: c, weight: 5, dashArray: '2 10', lineCap: 'round' }
-          : { color: c, weight: 5, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
+          : { color: c, weight: 5, lineCap: 'round', lineJoin: 'round', className: 'route-glow' }).addTo(routeLayer);
+        if (!runApprox) drawn.push(pl);
       };
       for (let k = 1; k < pts.length; k++) {
         if (flags[k] !== runApprox) { flush(); run = [pts[k - 1]]; runApprox = flags[k]; }
         run.push(pts[k]);
       }
       flush();
+      if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        animateLine(under, 1000);
+        drawn.forEach(pl => animateLine(pl, 1000));
+      }
     }
 
     // >>> steps
@@ -1592,7 +1673,10 @@
       const r = shortestPath(a, b);
       if (!r) { dirResult.innerHTML = `<p class="dir-hint">${T('noRoute')}</p>`; return; }
       lastRoute = r;
-      drawRoute();
+      const routeKey = r.nodes.join(',');
+      const freshRoute = routeKey !== lastDrawnKey;
+      lastDrawnKey = routeKey;
+      drawRoute(freshRoute && !live);
       currentSteps = buildSteps(r, a, b);
       const meters = Math.round(r.dist);
       const mins = Math.max(1, Math.round(r.dist / WALK_M_PER_MIN));
@@ -2244,6 +2328,52 @@
         if (!flyOn && lastRoute) map.fitBounds(L.latLngBounds(pts_of(lastRoute)), { padding: [70, 70], maxZoom: 19 });
       }, 1000);
     }
+    // ================= EXTRA POLISH (touch feedback and search hint) =================
+    // ripple + a tiny buzz (Android phones) when a button or chip is pressed
+    document.addEventListener('pointerdown', e => {
+      const t = e.target.closest && e.target.closest('.btn, .chip');
+      if (!t || t.disabled) return;
+      try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+      const sp = document.createElement('span');
+      sp.className = 'ripple';
+      sp.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (e.clientX - r.left - d / 2) + 'px;top:' + (e.clientY - r.top - d / 2) + 'px';
+      t.appendChild(sp);
+      setTimeout(() => sp.remove(), 650);
+    });
+
+    // the light inside a place card follows your finger or mouse
+    document.getElementById('list').addEventListener('pointermove', e => {
+      const c = e.target.closest && e.target.closest('.card');
+      if (!c) return;
+      const r = c.getBoundingClientRect();
+      c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+
+    // the search box types out place names while it is empty ("Search for Library...")
+    (function () {
+      const input = document.getElementById('search');
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      let name = 0, chars = 0, dir = 1, timer = 0;
+      const idle = () => document.activeElement !== input && !input.value;
+      function tick() {
+        clearTimeout(timer);
+        if (!idle()) { input.placeholder = T('searchPh'); timer = setTimeout(tick, 1500); return; }
+        const list = facilities.map(f => pname(f));
+        const word = list[name % list.length];
+        chars += dir;
+        input.placeholder = '🔍  ' + word.slice(0, chars) + (chars < word.length || dir < 0 ? '|' : '');
+        if (dir > 0 && chars >= word.length) { dir = -1; timer = setTimeout(tick, 1500); return; }
+        if (dir < 0 && chars <= 0) { dir = 1; name = Math.floor(Math.random() * list.length); timer = setTimeout(tick, 350); return; }
+        timer = setTimeout(tick, dir > 0 ? 75 : 35);
+      }
+      input.addEventListener('focus', () => { input.placeholder = T('searchPh'); });
+      input.addEventListener('blur', () => { chars = 0; dir = 1; tick(); });
+      timer = setTimeout(tick, 3500);        // starts after the splash screen
+    })();
+
     document.getElementById('flyPause').onclick = flyToggle;
     document.getElementById('flySpeed').onclick = () => {
       flySpeed = flySpeed === 1 ? 2 : (flySpeed === 2 ? 3 : 1);
@@ -2432,7 +2562,11 @@
       if (qa === '0') localStorage.removeItem('campusAdmin');
       if (localStorage.getItem('campusAdmin') === '1') document.body.classList.add('admin');
     } catch (e) {}
-    document.getElementById('themeBtn').onclick = () => setTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+    document.getElementById('themeBtn').onclick = () => {
+      const next = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+      if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => setTheme(next));
+      else setTheme(next);
+    };
     document.getElementById('langBtn').onclick = () => setLang(LANG === 'en' ? 'kn' : 'en');
     document.documentElement.lang = LANG;
     document.title = T('docTitle');
