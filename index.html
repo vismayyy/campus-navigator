@@ -563,6 +563,33 @@
       .brand h1, .logo, #panel::before, .ob.open::before, .btn.primary, .ripple { animation: none !important; }
       .brand h1 { -webkit-text-fill-color: currentColor; background: none; color: var(--text); }
     }
+
+    /* ---------- HELP CARD, OFFLINE PILLS, CELEBRATION ---------- */
+    #helpModal { position: fixed; inset: 0; z-index: 3000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); padding: 16px; }
+    #helpModal.show { display: flex; }
+    #helpCard { width: min(380px, 100%); padding: 18px; background: var(--solid); max-height: 92vh; overflow-y: auto; }
+    #helpCard h3 { margin: 0 0 4px; font-size: 17px; text-align: center; }
+    #helpNote { margin: 0 0 12px; text-align: center; font-size: 12.5px; color: var(--muted); }
+    .help-h { margin: 12px 2px 6px; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
+    .help-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; border: 1px solid var(--border);
+                background: var(--card); color: var(--text); text-decoration: none; transition: .2s; -webkit-tap-highlight-color: transparent; }
+    .help-row:hover { border-color: var(--accent); transform: translateX(3px); }
+    .help-row:active { transform: scale(.97); }
+    .help-ico { font-size: 22px; }
+    .help-name { flex: 1; font-size: 13px; font-weight: 600; line-height: 1.3; }
+    .help-num { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .help-call { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; font-size: 16px; flex: none; }
+    #helpCard .row { display: flex; justify-content: center; margin-top: 12px; }
+    @media (max-width: 700px) { #helpBtn .help-txt, #saveBtn .save-txt { display: none; } }
+
+    #cheer, #netPill {
+      position: fixed; left: 50%; z-index: 2600; padding: 10px 18px; border-radius: 999px; text-align: center; pointer-events: none;
+      font: 600 13.5px 'Poppins', 'Noto Sans Kannada', sans-serif; color: var(--text); max-width: calc(100vw - 32px);
+      transform: translate(-50%, -160%); transition: transform .5s cubic-bezier(.2,1.3,.4,1);
+    }
+    #cheer { top: calc(14px + env(safe-area-inset-top, 0px)); }
+    #netPill { top: calc(64px + env(safe-area-inset-top, 0px)); font-size: 12.5px; padding: 7px 14px; }
+    #cheer.show, #netPill.show { transform: translate(-50%, 0); }
   </style>
 </head>
 <body data-theme="dark">
@@ -619,6 +646,8 @@
     <button class="btn" id="themeBtn" title="Switch between dark and bright" data-i18n-title="themeTip"></button>
     <button class="btn" id="langBtn" title="Switch language" data-i18n-title="langTip"></button>
     <button class="btn" id="installBtn" title="Install the app on your phone" data-i18n-title="installTip">📲<span class="inst-txt" data-i18n="installTxt"> Install</span></button>
+    <button class="btn" id="helpBtn" title="Emergency numbers" data-i18n-title="helpTip">🆘<span class="help-txt" data-i18n="helpTxt"> Help</span></button>
+    <button class="btn" id="saveBtn" title="Save the campus map for offline use" data-i18n-title="offTip">📥<span class="save-txt" data-i18n="offTxt"> Offline</span></button>
     <div class="divider" id="toolDivider"></div>
     <button class="btn" id="toolBtn">📍 Path tool: OFF</button>
   </div>
@@ -671,6 +700,19 @@
       <div class="row"><button class="btn" id="installClose" data-i18n="close">Close</button></div>
     </div>
   </div>
+
+  <!-- EMERGENCY & HELP POPUP -->
+  <div id="helpModal">
+    <div id="helpCard" class="glass">
+      <h3 id="helpTitle"></h3>
+      <p id="helpNote"></p>
+      <div id="helpList"></div>
+      <div class="row"><button class="btn" id="helpClose" data-i18n="close">Close</button></div>
+    </div>
+  </div>
+
+  <div id="cheer" class="glass" role="status" aria-live="polite"></div>
+  <div id="netPill" class="glass" role="status" aria-live="polite"></div>
 
   <script>
     // ================= DATA =================
@@ -835,6 +877,14 @@
         walkDist: "Walk {d}", uturn: "Make a U-turn", sharpR: "Take a sharp right", sharpL: "Take a sharp left",
         turnR: "Turn right", turnL: "Turn left", bearR: "Bear right", bearL: "Bear left",
         installTxt: " Install", installTip: "Install the app on your phone",
+        helpTxt: " Help", helpTip: "Emergency numbers", helpTitle: "🆘 Emergency & help", helpNote: "In an emergency, call 112 first.",
+        helpCampus: "On campus", helpNational: "Emergency numbers (India)",
+        offTxt: " Offline", offTip: "Save the campus map for offline use",
+        offSaving: "📥 Saving campus map… {done}/{total}", offDone: "✅ Campus map saved. The app works offline now.",
+        offFail: "Could not save everything. Check your internet and try again.",
+        offNoSW: "Open the app from its website, wait a few seconds, refresh once and try again.",
+        offNeedNet: "Connect to the internet first, then tap Offline.",
+        netOff: "📴 Offline: showing the saved map", netOn: "🟢 Back online", cheerArrived: "You’ve arrived at {place}!",
         instTitle: "📲 Install the app",
         instAndroid: "Open this link in Chrome (if you came from WhatsApp or Instagram, tap ⋮ and choose “Open in Chrome”)|Tap the ⋮ (three dots) at the top right|Tap “Install app” or “Add to Home screen”",
         instIOS: "Open this link in Safari|Tap the Share icon (square with an arrow pointing up) at the bottom|Scroll down and tap “Add to Home Screen”, then tap “Add”",
@@ -887,6 +937,14 @@
         walkDist: "{d} ನಡೆಯಿರಿ", uturn: "ಯು-ಟರ್ನ್ ಮಾಡಿ", sharpR: "ತೀವ್ರವಾಗಿ ಬಲಕ್ಕೆ ತಿರುಗಿ", sharpL: "ತೀವ್ರವಾಗಿ ಎಡಕ್ಕೆ ತಿರುಗಿ",
         turnR: "ಬಲಕ್ಕೆ ತಿರುಗಿ", turnL: "ಎಡಕ್ಕೆ ತಿರುಗಿ", bearR: "ಸ್ವಲ್ಪ ಬಲಕ್ಕೆ ತಿರುಗಿ", bearL: "ಸ್ವಲ್ಪ ಎಡಕ್ಕೆ ತಿರುಗಿ",
         installTxt: " ಇನ್‌ಸ್ಟಾಲ್", installTip: "ಆ್ಯಪ್ ಅನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
+        helpTxt: " ಸಹಾಯ", helpTip: "ತುರ್ತು ಸಂಖ್ಯೆಗಳು", helpTitle: "🆘 ತುರ್ತು ಸಹಾಯ", helpNote: "ತುರ್ತು ಪರಿಸ್ಥಿತಿಯಲ್ಲಿ ಮೊದಲು 112 ಗೆ ಕರೆ ಮಾಡಿ.",
+        helpCampus: "ಕ್ಯಾಂಪಸ್‌ನಲ್ಲಿ", helpNational: "ತುರ್ತು ಸಂಖ್ಯೆಗಳು (ಭಾರತ)",
+        offTxt: " ಆಫ್‌ಲೈನ್", offTip: "ಆಫ್‌ಲೈನ್ ಬಳಕೆಗಾಗಿ ಕ್ಯಾಂಪಸ್ ಮ್ಯಾಪ್ ಉಳಿಸಿ",
+        offSaving: "📥 ಕ್ಯಾಂಪಸ್ ಮ್ಯಾಪ್ ಉಳಿಸಲಾಗುತ್ತಿದೆ… {done}/{total}", offDone: "✅ ಕ್ಯಾಂಪಸ್ ಮ್ಯಾಪ್ ಉಳಿಸಲಾಗಿದೆ. ಈಗ ಆ್ಯಪ್ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿಯೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ.",
+        offFail: "ಎಲ್ಲವನ್ನೂ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+        offNoSW: "ಆ್ಯಪ್ ಅನ್ನು ವೆಬ್‌ಸೈಟ್‌ನಿಂದ ತೆರೆದು, ಕೆಲವು ಸೆಕೆಂಡ್ ಕಾದು, ಒಮ್ಮೆ ರಿಫ್ರೆಶ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+        offNeedNet: "ಮೊದಲು ಇಂಟರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ, ನಂತರ ಆಫ್‌ಲೈನ್ ಒತ್ತಿ.",
+        netOff: "📴 ಆಫ್‌ಲೈನ್: ಉಳಿಸಿದ ಮ್ಯಾಪ್ ತೋರಿಸಲಾಗುತ್ತಿದೆ", netOn: "🟢 ಮತ್ತೆ ಆನ್‌ಲೈನ್", cheerArrived: "ನೀವು {place} ತಲುಪಿದ್ದೀರಿ!",
         instTitle: "📲 ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
         instAndroid: "ಈ ಲಿಂಕ್ ಅನ್ನು Chrome ನಲ್ಲಿ ತೆರೆಯಿರಿ (WhatsApp ಅಥವಾ Instagram ನಿಂದ ಬಂದಿದ್ದರೆ ⋮ ಒತ್ತಿ “Open in Chrome” ಆಯ್ಕೆಮಾಡಿ)|ಮೇಲಿನ ಬಲಭಾಗದ ⋮ (ಮೂರು ಚುಕ್ಕೆ) ಒತ್ತಿ|“Install app” ಅಥವಾ “Add to Home screen” ಒತ್ತಿ",
         instIOS: "ಈ ಲಿಂಕ್ ಅನ್ನು Safari ನಲ್ಲಿ ತೆರೆಯಿರಿ|ಕೆಳಗಿನ Share ಐಕಾನ್ ಒತ್ತಿ (ಮೇಲ್ಮುಖ ಬಾಣವಿರುವ ಚೌಕ)|ಕೆಳಗೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ “Add to Home Screen” ಒತ್ತಿ, ನಂತರ “Add” ಒತ್ತಿ",
@@ -1917,6 +1975,7 @@
       if (hav([lat, lng], [dest.lat, dest.lng]) <= ARRIVE_M) {
         stopTracking(true);
         { const vL = speakLang(); speak(TL(vL, 'arrivedSay', { place: pname(dest, vL) }), vL); }
+        celebrate(pname(dest));
         lastRoute = null; currentSteps = []; routeLayer.clearLayers();
         dirResult.innerHTML = `<div class="live-card"><div class="big">🏁</div><div><div class="t1">${T('arrivedT1', { place: pname(dest) })}</div><div class="t2">${T('arrivedT2')}</div></div></div>`;
         return;
@@ -2275,6 +2334,7 @@
       updateHud(flyT);
       if (flyT < 1) flyLabel(s);
       if (flyT >= 1) {
+        if (!flyDone) { const dd = facilities.find(f => f.id === Number(dirTo.value)); celebrate(dd ? pname(dd) : ''); }   // once, when the preview reaches the end
         flyDone = true;
         document.getElementById('flyPause').textContent = '↻';
         flyLabel();
@@ -2373,6 +2433,142 @@
       input.addEventListener('blur', () => { chars = 0; dir = 1; tick(); });
       timer = setTimeout(tick, 3500);        // starts after the splash screen
     })();
+
+    // ================= EMERGENCY & HELP =================
+    // Put the college phone numbers between the quotes (tel: '0802345678'). Rows with an empty number stay hidden.
+    const HELP_COLLEGE = [
+      { ico: '🛡️', en: 'Campus security',          kn: 'ಕ್ಯಾಂಪಸ್ ಭದ್ರತೆ',                       tel: '' },
+      { ico: '🩺', en: 'First aid / medical room', kn: 'ಪ್ರಥಮ ಚಿಕಿತ್ಸೆ / ವೈದ್ಯಕೀಯ ಕೊಠಡಿ',    tel: '' },
+      { ico: '🏢', en: 'College office',           kn: 'ಕಾಲೇಜು ಕಚೇರಿ',                         tel: '' },
+      { ico: '🎓', en: 'Principal’s office',       kn: 'ಪ್ರಾಂಶುಪಾಲರ ಕಚೇರಿ',                      tel: '' }
+    ];
+    const HELP_NATIONAL = [
+      { ico: '🚨', en: 'Emergency (police, fire, ambulance)', kn: 'ತುರ್ತು ಸೇವೆ (ಪೊಲೀಸ್, ಅಗ್ನಿಶಾಮಕ, ಆಂಬ್ಯುಲೆನ್ಸ್)', tel: '112' },
+      { ico: '🚑', en: 'Ambulance',       kn: 'ಆಂಬ್ಯುಲೆನ್ಸ್',      tel: '108' },
+      { ico: '👮', en: 'Police',          kn: 'ಪೊಲೀಸ್',          tel: '100' },
+      { ico: '🚒', en: 'Fire',            kn: 'ಅಗ್ನಿಶಾಮಕ',        tel: '101' },
+      { ico: '👩', en: 'Women helpline',  kn: 'ಮಹಿಳಾ ಸಹಾಯವಾಣಿ',    tel: '181' }
+    ];
+    const helpModal = document.getElementById('helpModal');
+    function helpGroup(box, title, items) {
+      const rows = items.filter(x => x.tel && x.tel.trim());
+      if (!rows.length) return;
+      const h = document.createElement('div'); h.className = 'help-h'; h.textContent = title; box.appendChild(h);
+      rows.forEach(x => {
+        const a = document.createElement('a');
+        a.className = 'help-row';
+        a.href = 'tel:' + x.tel.replace(/[^0-9+]/g, '');
+        const mk = (cls, txt) => { const e = document.createElement('span'); e.className = cls; e.textContent = txt; return e; };
+        a.append(mk('help-ico', x.ico), mk('help-name', LANG === 'kn' ? x.kn : x.en), mk('help-num', x.tel), mk('help-call', '📞'));
+        box.appendChild(a);
+      });
+    }
+    function showHelp() {
+      document.getElementById('helpTitle').textContent = T('helpTitle');
+      document.getElementById('helpNote').textContent = T('helpNote');
+      const box = document.getElementById('helpList');
+      box.innerHTML = '';
+      helpGroup(box, T('helpCampus'), HELP_COLLEGE);
+      helpGroup(box, T('helpNational'), HELP_NATIONAL);
+      helpModal.classList.add('show');
+    }
+    document.getElementById('helpBtn').onclick = showHelp;
+    document.getElementById('helpClose').onclick = () => helpModal.classList.remove('show');
+    helpModal.addEventListener('click', e => { if (e.target === helpModal) helpModal.classList.remove('show'); });
+
+    // ================= MESSAGE PILL + ARRIVAL CELEBRATION =================
+    let cheerTimer = 0;
+    function showCheer(text, ms) {                       // ms = 0 keeps it on screen until the next message
+      const el = document.getElementById('cheer');
+      el.textContent = text; el.classList.add('show');
+      clearTimeout(cheerTimer);
+      if (ms !== 0) cheerTimer = setTimeout(() => el.classList.remove('show'), ms || 4200);
+    }
+    function celebrate(placeName) {
+      showCheer('🎉 ' + (placeName ? T('cheerArrived', { place: placeName }) : T('arrivedHud')), 5000);
+      try { if (navigator.vibrate) navigator.vibrate([30, 60, 30, 60, 90]); } catch (e) {}
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const cv = document.createElement('canvas'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+      cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2500;pointer-events:none';
+      document.body.appendChild(cv);
+      const g = cv.getContext('2d'); g.scale(dpr, dpr);
+      const colors = ['#00f0ff', '#ff2bd6', '#ffd166', '#7cff6b', '#7c5cff', '#ffffff'];
+      const parts = Array.from({ length: 140 }, (_, i) => {
+        const left = i % 2 === 0;                                    // two cannons, bottom left and bottom right
+        const a = ((left ? -60 : -120) + (Math.random() - 0.5) * 50) * Math.PI / 180, sp = 11 + Math.random() * 9;
+        return { x: innerWidth * (left ? 0.1 : 0.9), y: innerHeight * 0.9, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                 w: 6 + Math.random() * 6, h: 4 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+                 c: colors[(Math.random() * colors.length) | 0] };
+      });
+      const t0 = performance.now();
+      (function frame(now) {
+        const t = now - t0;
+        g.clearRect(0, 0, innerWidth, innerHeight);
+        parts.forEach(p => {
+          p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+          g.save(); g.globalAlpha = Math.max(0, 1 - t / 2800); g.translate(p.x, p.y); g.rotate(p.r);
+          g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+        });
+        if (t < 2800) requestAnimationFrame(frame); else cv.remove();
+      })(t0);
+    }
+
+    // ================= OFFLINE MODE =================
+    // The service worker (sw.js) keeps the app, its libraries and the map pictures you have seen.
+    // The Offline button also downloads the map pictures for the whole campus in one go.
+    function tileXY(lat, lng, z) {
+      const n = Math.pow(2, z), r = lat * Math.PI / 180;
+      return [Math.floor((lng + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)];
+    }
+    function campusTileUrls() {
+      const lats = facilities.map(f => f.lat), lngs = facilities.map(f => f.lng), pad = 0.0015;
+      const south = Math.min(...lats) - pad, north = Math.max(...lats) + pad, west = Math.min(...lngs) - pad, east = Math.max(...lngs) + pad;
+      const urls = [];
+      for (let z = 15; z <= 19; z++) {
+        const a = tileXY(south, west, z), b = tileXY(north, east, z);          // a = bottom left, b = top right
+        for (let x = a[0]; x <= b[0]; x++) for (let y = b[1]; y <= a[1]; y++) urls.push(ESRI_IMAGERY.replace('{z}', z).replace('{y}', y).replace('{x}', x));
+      }
+      return urls;
+    }
+    const saveBtn = document.getElementById('saveBtn');
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) saveBtn.style.display = 'none';
+    try { if (localStorage.getItem('offlineSaved') === '1') saveBtn.childNodes[0].nodeValue = '✅'; } catch (e) {}
+    saveBtn.onclick = () => {
+      const ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (!ctl) { showCheer(T('offNoSW'), 6500); return; }
+      if (!navigator.onLine) { showCheer(T('offNeedNet'), 5000); return; }
+      const libs = performance.getEntriesByType('resource').map(r => r.name)
+        .filter(u => /^https:\/\/(unpkg\.com|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//.test(u));
+      const tiles = campusTileUrls();
+      showCheer(T('offSaving', { done: 0, total: tiles.length + libs.length }), 0);
+      ctl.postMessage({ type: 'precache', tiles, libs });
+    };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', e => {
+        const d = e.data || {};
+        if (d.type === 'precache-progress') showCheer(T('offSaving', { done: d.done, total: d.total }), 0);
+        if (d.type === 'precache-done') {
+          if (d.failed > d.total * 0.2) { showCheer(T('offFail'), 6500); return; }
+          showCheer(T('offDone'), 5500);
+          try { localStorage.setItem('offlineSaved', '1'); } catch (err) {}
+          saveBtn.childNodes[0].nodeValue = '✅';
+        }
+      });
+    }
+
+    // a small note at the top while the phone has no internet
+    const netPill = document.getElementById('netPill');
+    function netUpdate(first) {
+      if (!navigator.onLine) { netPill.textContent = T('netOff'); netPill.classList.add('show'); return; }
+      if (!first && netPill.classList.contains('show')) {
+        netPill.textContent = T('netOn');
+        setTimeout(() => netPill.classList.remove('show'), 2200);
+      }
+    }
+    window.addEventListener('offline', () => netUpdate(false));
+    window.addEventListener('online', () => netUpdate(false));
+    netUpdate(true);
 
     document.getElementById('flyPause').onclick = flyToggle;
     document.getElementById('flySpeed').onclick = () => {
