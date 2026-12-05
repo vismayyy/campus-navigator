@@ -585,11 +585,24 @@
     #cheer, #netPill {
       position: fixed; left: 50%; z-index: 2600; padding: 10px 18px; border-radius: 999px; text-align: center; pointer-events: none;
       font: 600 13.5px 'Poppins', 'Noto Sans Kannada', sans-serif; color: var(--text); max-width: calc(100vw - 32px);
-      transform: translate(-50%, -160%); transition: transform .5s cubic-bezier(.2,1.3,.4,1);
+      opacity: 0; visibility: hidden; transform: translate(-50%, -30px);
+      transition: transform .5s cubic-bezier(.2,1.3,.4,1), opacity .3s ease, visibility 0s linear .5s;
     }
     #cheer { top: calc(14px + env(safe-area-inset-top, 0px)); }
     #netPill { top: calc(64px + env(safe-area-inset-top, 0px)); font-size: 12.5px; padding: 7px 14px; }
-    #cheer.show, #netPill.show { transform: translate(-50%, 0); }
+    #cheer.show, #netPill.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+
+    /* ---------- TIDIER PHONE LAYOUT ---------- */
+    .logo.has-img { background: #fff; padding: 3px; overflow: hidden; }
+    .logo.has-img img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; display: block; }
+    #chips, #nearRow { scrollbar-width: none; }
+    #chips::-webkit-scrollbar, #nearRow::-webkit-scrollbar { display: none; }
+    #moreMenu { position: fixed; z-index: 1250; top: 62px; right: 14px; display: none; flex-direction: column; gap: 6px; padding: 8px; min-width: 150px; transform-origin: 100% 0; }
+    #moreMenu.show { display: flex; animation: popUp .25s cubic-bezier(.2,1.3,.4,1) backwards; }
+    #moreMenu .btn { text-align: left; }
+    #moreMenu .inst-txt, #moreMenu .save-txt { display: inline !important; }
+    body.flying #moreMenu { display: none !important; }
+    @media (max-width: 700px) { #moreMenu { top: 58px; right: 10px; } #themeBtn .th-txt { display: none; } }
   </style>
 </head>
 <body data-theme="dark">
@@ -618,7 +631,7 @@
   <!-- SIDE PANEL -->
   <aside id="panel" class="glass">
     <div class="brand">
-      <div class="logo">🧭</div>
+      <div class="logo has-img"><img src="icons/icon-192.png" alt="APS College of Engineering" onerror="this.replaceWith(document.createTextNode('🧭'))"></div>
       <div>
         <h1 data-i18n="appName">Campus Navigator</h1>
         <p data-i18n="college">APS College of Engineering</p>
@@ -645,11 +658,16 @@
     <button class="btn" id="toggle">☰</button>
     <button class="btn" id="themeBtn" title="Switch between dark and bright" data-i18n-title="themeTip"></button>
     <button class="btn" id="langBtn" title="Switch language" data-i18n-title="langTip"></button>
-    <button class="btn" id="installBtn" title="Install the app on your phone" data-i18n-title="installTip">📲<span class="inst-txt" data-i18n="installTxt"> Install</span></button>
     <button class="btn" id="helpBtn" title="Emergency numbers" data-i18n-title="helpTip">🆘<span class="help-txt" data-i18n="helpTxt"> Help</span></button>
-    <button class="btn" id="saveBtn" title="Save the campus map for offline use" data-i18n-title="offTip">📥<span class="save-txt" data-i18n="offTxt"> Offline</span></button>
+    <button class="btn" id="moreBtn" title="More" data-i18n-title="moreTip">⋯</button>
     <div class="divider" id="toolDivider"></div>
     <button class="btn" id="toolBtn">📍 Path tool: OFF</button>
+  </div>
+
+  <!-- MORE MENU (Install and Offline) -->
+  <div id="moreMenu" class="glass">
+    <button class="btn" id="installBtn" title="Install the app on your phone" data-i18n-title="installTip">📲<span class="inst-txt" data-i18n="installTxt"> Install</span></button>
+    <button class="btn" id="saveBtn" title="Save the campus map for offline use" data-i18n-title="offTip">📥<span class="save-txt" data-i18n="offTxt"> Offline</span></button>
   </div>
 
   <!-- PATH TOOL BOX -->
@@ -885,6 +903,7 @@
         offNoSW: "Open the app from its website, wait a few seconds, refresh once and try again.",
         offNeedNet: "Connect to the internet first, then tap Offline.",
         netOff: "📴 Offline: showing the saved map", netOn: "🟢 Back online", cheerArrived: "You’ve arrived at {place}!",
+        moreTip: "More",
         instTitle: "📲 Install the app",
         instAndroid: "Open this link in Chrome (if you came from WhatsApp or Instagram, tap ⋮ and choose “Open in Chrome”)|Tap the ⋮ (three dots) at the top right|Tap “Install app” or “Add to Home screen”",
         instIOS: "Open this link in Safari|Tap the Share icon (square with an arrow pointing up) at the bottom|Scroll down and tap “Add to Home Screen”, then tap “Add”",
@@ -945,6 +964,7 @@
         offNoSW: "ಆ್ಯಪ್ ಅನ್ನು ವೆಬ್‌ಸೈಟ್‌ನಿಂದ ತೆರೆದು, ಕೆಲವು ಸೆಕೆಂಡ್ ಕಾದು, ಒಮ್ಮೆ ರಿಫ್ರೆಶ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
         offNeedNet: "ಮೊದಲು ಇಂಟರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ, ನಂತರ ಆಫ್‌ಲೈನ್ ಒತ್ತಿ.",
         netOff: "📴 ಆಫ್‌ಲೈನ್: ಉಳಿಸಿದ ಮ್ಯಾಪ್ ತೋರಿಸಲಾಗುತ್ತಿದೆ", netOn: "🟢 ಮತ್ತೆ ಆನ್‌ಲೈನ್", cheerArrived: "ನೀವು {place} ತಲುಪಿದ್ದೀರಿ!",
+        moreTip: "ಇನ್ನಷ್ಟು",
         instTitle: "📲 ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
         instAndroid: "ಈ ಲಿಂಕ್ ಅನ್ನು Chrome ನಲ್ಲಿ ತೆರೆಯಿರಿ (WhatsApp ಅಥವಾ Instagram ನಿಂದ ಬಂದಿದ್ದರೆ ⋮ ಒತ್ತಿ “Open in Chrome” ಆಯ್ಕೆಮಾಡಿ)|ಮೇಲಿನ ಬಲಭಾಗದ ⋮ (ಮೂರು ಚುಕ್ಕೆ) ಒತ್ತಿ|“Install app” ಅಥವಾ “Add to Home screen” ಒತ್ತಿ",
         instIOS: "ಈ ಲಿಂಕ್ ಅನ್ನು Safari ನಲ್ಲಿ ತೆರೆಯಿರಿ|ಕೆಳಗಿನ Share ಐಕಾನ್ ಒತ್ತಿ (ಮೇಲ್ಮುಖ ಬಾಣವಿರುವ ಚೌಕ)|ಕೆಳಗೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ “Add to Home Screen” ಒತ್ತಿ, ನಂತರ “Add” ಒತ್ತಿ",
@@ -1037,7 +1057,8 @@
       document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = T(el.dataset.i18nTitle); });
     }
     function updateThemeBtn(name) {
-      document.getElementById('themeBtn').textContent = name === 'dark' ? T('themeBright') : T('themeDark');
+      const t = name === 'dark' ? T('themeBright') : T('themeDark'), sp = t.indexOf(' ');
+      document.getElementById('themeBtn').innerHTML = sp > 0 ? '<span>' + t.slice(0, sp) + '</span><span class="th-txt">' + t.slice(sp) + '</span>' : t;
     }
     function updateLangBtn() { document.getElementById('langBtn').textContent = T('langSwitch'); }
 
@@ -2570,6 +2591,23 @@
     window.addEventListener('online', () => netUpdate(false));
     netUpdate(true);
 
+    // ================= MORE MENU =================
+    // Install and Offline live in a small menu, so the top bar stays tidy. The menu button hides itself when both are unavailable.
+    function refreshMore() {
+      const menu = document.getElementById('moreMenu'), btn = document.getElementById('moreBtn');
+      if (!menu || !btn) return;
+      const any = Array.from(menu.children).some(b => !b.classList.contains('hide') && b.style.display !== 'none');
+      btn.style.display = any ? '' : 'none';
+      if (!any) menu.classList.remove('show');
+    }
+    document.getElementById('moreBtn').onclick = e => { e.stopPropagation(); document.getElementById('moreMenu').classList.toggle('show'); };
+    document.getElementById('moreMenu').addEventListener('click', () => setTimeout(() => document.getElementById('moreMenu').classList.remove('show'), 150));
+    document.addEventListener('click', e => {
+      const m = document.getElementById('moreMenu');
+      if (!m.contains(e.target) && e.target !== document.getElementById('moreBtn')) m.classList.remove('show');
+    });
+    refreshMore();
+
     document.getElementById('flyPause').onclick = flyToggle;
     document.getElementById('flySpeed').onclick = () => {
       flySpeed = flySpeed === 1 ? 2 : (flySpeed === 2 ? 3 : 1);
@@ -2790,7 +2828,7 @@
     const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
     const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const isAndroid = () => /android/i.test(navigator.userAgent);
-    function hideInstall() { installBtn.classList.add('hide'); }
+    function hideInstall() { installBtn.classList.add('hide'); if (typeof refreshMore === 'function') refreshMore(); }
     if (isStandalone()) hideInstall();
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; });
     function showInstallHelp() {
