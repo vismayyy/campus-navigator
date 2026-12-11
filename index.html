@@ -603,6 +603,30 @@
     #moreMenu .inst-txt, #moreMenu .save-txt { display: inline !important; }
     body.flying #moreMenu { display: none !important; }
     @media (max-width: 700px) { #moreMenu { top: 58px; right: 10px; } #themeBtn .th-txt { display: none; } }
+
+    /* ---------- ROTATE + TILT MAP (3D map you turn with two fingers) ---------- */
+    #mapI { position: fixed; inset: 0; z-index: 800; display: none; background: var(--fog, #111); }
+    #mapI.show { display: block; animation: glin .5s ease; }
+    #glI { position: absolute; inset: 0; }
+    #mapI .maplibregl-canvas { outline: none; }
+    #mapI .maplibregl-ctrl-bottom-right, #mapI .maplibregl-ctrl-bottom-left { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+    #mapI .gpin { width: 24px; height: 24px; font-size: 12px; pointer-events: auto; cursor: pointer; box-shadow: 0 0 6px var(--c), 0 2px 5px rgba(0,0,0,.4); }
+    #mapI .gpin.glp { opacity: 1; }
+    #mapI .gpin.glp b { display: none; }
+    #mapI.zl .gpin.glp b, #mapI .gpin.glp.sel b { display: block; }
+    #mapI .gpin.sel { width: 34px; height: 34px; font-size: 17px; z-index: 3; }
+    #mapI .gpin.hid { display: none; }
+    #viewBtn, #compassBtn { position: fixed; z-index: 1000; right: 14px; width: 46px; height: 46px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+                            font-weight: 700; font-size: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+    #viewBtn { top: 62px; }
+    #compassBtn { top: 118px; display: none; }
+    #compassBtn.show { display: grid; }
+    #compassBtn svg { width: 28px; height: 28px; transition: transform .08s linear; }
+    body.flying #viewBtn, body.flying #compassBtn { display: none !important; }
+    @media (max-width: 700px) { #viewBtn, #compassBtn { right: 10px; } #viewBtn { top: 58px; } #compassBtn { top: 112px; } }
+    .gl-pop .maplibregl-popup-content { background: var(--solid); color: var(--text); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px;
+                                        min-width: 210px; box-shadow: 0 10px 30px rgba(0,0,0,.4); font-family: inherit; }
+    .gl-pop.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--solid); }
   </style>
 </head>
 <body data-theme="dark">
@@ -683,6 +707,9 @@
   </div>
 
   <!-- REAL 3D SCENE -->
+  <div id="mapI"><div id="glI"></div></div>
+  <button class="btn" id="viewBtn" title="Rotate and tilt the map (3D)" data-i18n-title="viewTip">3D</button>
+  <button class="btn" id="compassBtn" title="Reset north" data-i18n-title="compassTip"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2 L20 15 L14 12.5 L8 15 Z" fill="#ef4444"/><path d="M14 26 L20 13 L14 15.5 L8 13 Z" fill="#9aa4c7"/><circle cx="14" cy="14" r="1.8" fill="#fff"/></svg></button>
   <div id="map3d"><div id="gl3d"></div><div id="glFog"></div></div>
 
   <!-- 3D FLY-THROUGH CONTROLS -->
@@ -904,6 +931,10 @@
         offNeedNet: "Connect to the internet first, then tap Offline.",
         netOff: "📴 Offline: showing the saved map", netOn: "🟢 Back online", cheerArrived: "You’ve arrived at {place}!",
         moreTip: "More",
+        viewTip: "Rotate and tilt the map (3D)", viewTip2d: "Back to the flat map (2D)", compassTip: "Reset north",
+        viewHint: "Twist with two fingers to rotate. Drag two fingers up or down to tilt.",
+        viewHintPc: "Hold the right mouse button (or Ctrl) and drag to rotate and tilt.",
+        viewNoGL: "The 3D map is not supported on this phone.",
         instTitle: "📲 Install the app",
         instAndroid: "Open this link in Chrome (if you came from WhatsApp or Instagram, tap ⋮ and choose “Open in Chrome”)|Tap the ⋮ (three dots) at the top right|Tap “Install app” or “Add to Home screen”",
         instIOS: "Open this link in Safari|Tap the Share icon (square with an arrow pointing up) at the bottom|Scroll down and tap “Add to Home Screen”, then tap “Add”",
@@ -965,6 +996,10 @@
         offNeedNet: "ಮೊದಲು ಇಂಟರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ, ನಂತರ ಆಫ್‌ಲೈನ್ ಒತ್ತಿ.",
         netOff: "📴 ಆಫ್‌ಲೈನ್: ಉಳಿಸಿದ ಮ್ಯಾಪ್ ತೋರಿಸಲಾಗುತ್ತಿದೆ", netOn: "🟢 ಮತ್ತೆ ಆನ್‌ಲೈನ್", cheerArrived: "ನೀವು {place} ತಲುಪಿದ್ದೀರಿ!",
         moreTip: "ಇನ್ನಷ್ಟು",
+        viewTip: "ನಕ್ಷೆಯನ್ನು ತಿರುಗಿಸಿ, ಓರೆ ಮಾಡಿ (3D)", viewTip2d: "ಸಮತಟ್ಟಾದ ನಕ್ಷೆಗೆ ಹಿಂತಿರುಗಿ (2D)", compassTip: "ಉತ್ತರಕ್ಕೆ ಮರುಹೊಂದಿಸಿ",
+        viewHint: "ತಿರುಗಿಸಲು ಎರಡು ಬೆರಳುಗಳಿಂದ ತಿರುಗಿಸಿ. ಓರೆ ಮಾಡಲು ಎರಡು ಬೆರಳುಗಳನ್ನು ಮೇಲೆ ಅಥವಾ ಕೆಳಗೆ ಎಳೆಯಿರಿ.",
+        viewHintPc: "ತಿರುಗಿಸಲು ಮತ್ತು ಓರೆ ಮಾಡಲು ಬಲ ಮೌಸ್ ಬಟನ್ (ಅಥವಾ Ctrl) ಹಿಡಿದು ಎಳೆಯಿರಿ.",
+        viewNoGL: "ಈ ಫೋನ್‌ನಲ್ಲಿ 3D ನಕ್ಷೆ ಬೆಂಬಲಿತವಾಗಿಲ್ಲ.",
         instTitle: "📲 ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
         instAndroid: "ಈ ಲಿಂಕ್ ಅನ್ನು Chrome ನಲ್ಲಿ ತೆರೆಯಿರಿ (WhatsApp ಅಥವಾ Instagram ನಿಂದ ಬಂದಿದ್ದರೆ ⋮ ಒತ್ತಿ “Open in Chrome” ಆಯ್ಕೆಮಾಡಿ)|ಮೇಲಿನ ಬಲಭಾಗದ ⋮ (ಮೂರು ಚುಕ್ಕೆ) ಒತ್ತಿ|“Install app” ಅಥವಾ “Add to Home screen” ಒತ್ತಿ",
         instIOS: "ಈ ಲಿಂಕ್ ಅನ್ನು Safari ನಲ್ಲಿ ತೆರೆಯಿರಿ|ಕೆಳಗಿನ Share ಐಕಾನ್ ಒತ್ತಿ (ಮೇಲ್ಮುಖ ಬಾಣವಿರುವ ಚೌಕ)|ಕೆಳಗೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ “Add to Home Screen” ಒತ್ತಿ, ನಂತರ “Add” ಒತ್ತಿ",
@@ -1083,6 +1118,7 @@
       updateFollowBtn();
       lastVoiceKey = '';
       if (flyOn) flyLabel();
+      glIRestyle();
       if (dirBox.classList.contains('show') && !flyOn && (lastRoute || !dirTo.value)) updateDirections(tracking, true);
     }
 
@@ -1109,6 +1145,7 @@
       try { localStorage.setItem('campusTheme', name); } catch (e) {}
       redrawPoints();
       redrawRoute();
+      glIRestyle();
     }
 
     // ================= MARKERS =================
@@ -1153,6 +1190,7 @@
       Object.entries(markers).forEach(([k, m]) => m.setZIndexOffset(Number(k) === id ? 1000 : 0));
       document.querySelectorAll('.card').forEach(c => c.classList.toggle('active', Number(c.dataset.id) === id));
       declutter();
+      glISetActive(id);
     }
 
     // When zoomed out, hide pins that would sit on top of a more important pin (the selected pin is always shown)
@@ -1232,6 +1270,7 @@
       landingRing(f.lat, f.lng, 1100);
       markers[f.id].openPopup();
       setActive(f.id);
+      glIOpen(f, true);
       if (window.innerWidth <= 700) document.getElementById('panel').classList.add('hidden');
     }
 
@@ -1290,6 +1329,7 @@
 
       document.getElementById('count').textContent = T('places', { n: items.length });
       declutter();
+      glIFilterPins();
     }
 
     function fitChipResults() {                  // zoom the map to the places the chip kept (clear of the side panel)
@@ -1560,6 +1600,7 @@
     const dirTo = document.getElementById('dirTo');
     const dirResult = document.getElementById('dirResult');
     const routeLayer = L.layerGroup().addTo(map);
+    { const clr = routeLayer.clearLayers; routeLayer.clearLayers = function () { const r = clr.apply(this, arguments); setTimeout(glISetRoute, 0); return r; }; }   // keep the 3D map's route in step
     let lastRoute = null;
 
     function buildDirSelects() {
@@ -1594,6 +1635,7 @@
 
     function drawRoute(animate) {
       routeLayer.clearLayers();
+      setTimeout(glISetRoute, 0);
       if (!lastRoute) return;
       const c = accentColor();
       const pts = lastRoute.nodes.map(i => [G.nodes[i].lat, G.nodes[i].lng]);
@@ -1827,6 +1869,7 @@
       } else {
         meCircle.setLatLng([lat, lng]); meCircle.setRadius(rad); meDot.setLatLng([lat, lng]);
       }
+      glIMeMove(lat, lng);
     }
     function ensureMeOption() {
       if (meOptionAdded) return;
@@ -2025,6 +2068,7 @@
     let flyTimer = 0, tiltTimer = 0, panelWasHidden = false, flyWalker = null, flyGlow = null, flyCore = null;
     let flyMode = 'tilt';                       // 'gl' = real 3D, 'tilt' = fallback
     let gl = null, glWalker = null, glMarkers = [], glPins = [], glBear = 0, glLoadTimer = 0, glFrameNo = 0;
+    let glI = null, glIPins = [], glISyncing = false, glIMe = null, glIPop = null;   // the map you can rotate and tilt
 
     // Height (metres) of the coloured landmark block drawn at each place. These blocks make sure every
     // place is visible in 3D even where OpenStreetMap has no building drawn. Change the numbers freely.
@@ -2230,7 +2274,7 @@
       document.getElementById('map3d').classList.add('show');
       gl = new maplibregl.Map({
         container: 'gl3d',
-        style: glStyle(theme, accent2Color(), pts.map(lngLat), beamRing(pts[pts.length - 1])),
+        style: glStyleLite(theme, accent2Color(), pts.map(lngLat), beamRing(pts[pts.length - 1])),
         center: lngLat(p0), zoom: flyData.glZoom - 0.7, pitch: 0, bearing: glBear,
         maxPitch: 80, maxZoom: 20, interactive: false, fadeDuration: 0,
         attributionControl: { compact: true }
@@ -2280,6 +2324,7 @@
 
     function startFly() {
       if (!lastRoute || flyOn) return;
+      glIExit();
       const pts = pts_of(lastRoute);
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hav(pts[i - 1], pts[i]));
@@ -2607,6 +2652,137 @@
       if (!m.contains(e.target) && e.target !== document.getElementById('moreBtn')) m.classList.remove('show');
     });
     refreshMore();
+
+    // ================= ROTATE + TILT MAP =================
+    // The 3D button turns the flat map into a MapLibre map you can turn with two fingers:
+    // twist = rotate, drag two fingers up or down = tilt, pinch = zoom. The flat map underneath always stays at the same spot.
+    const viewBtn = document.getElementById('viewBtn'), compassBtn = document.getElementById('compassBtn'), mapIEl = document.getElementById('mapI');
+    const EMPTY_FC = { type: 'FeatureCollection', features: [] };
+
+    function glStyleLite(theme, c2, route, beam) {
+      const st = glStyle(theme, c2, route, beam);
+      if (!GL_BUILDINGS_3D) delete st.sources.osm;            // only the tall-box style needs it; without it the map starts at once, even offline
+      return st;
+    }
+    function glArrowImage(e) {                              // the little arrows along the route line
+      if (e.id !== 'routearrow') return;
+      const c = document.createElement('canvas'); c.width = c.height = 32;
+      const x = c.getContext('2d');
+      x.fillStyle = '#ffffff'; x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 2; x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(9, 6); x.lineTo(25, 16); x.lineTo(9, 26); x.lineTo(14, 16); x.closePath();
+      x.stroke(); x.fill();
+      try { e.target.addImage('routearrow', x.getImageData(0, 0, 32, 32)); } catch (err) {}
+    }
+    function glISetRoute() {
+      if (!glI || !glI.getSource('path')) return;
+      const pts = lastRoute ? pts_of(lastRoute) : [];
+      glI.getSource('path').setData(pts.length > 1 ? lineFeature(pts.map(lngLat)) : EMPTY_FC);
+      glI.getSource('beam').setData(pts.length > 1
+        ? { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [beamRing(pts[pts.length - 1])] } } : EMPTY_FC);
+    }
+    function glIAddPins() {
+      glIPins = facilities.map(f => {
+        const el = glPinEl(f, false);
+        el.classList.add('on');
+        el.addEventListener('click', e => { e.stopPropagation(); glIOpen(f, false); });
+        return { f, el, m: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([f.lng, f.lat]).addTo(glI) };
+      });
+      glIFilterPins(); glISetActive(selectedId);
+    }
+    function glIFilterPins() {                              // same places as the flat map (chips, search)
+      if (!glI) return;
+      glIPins.forEach(o => o.el.classList.toggle('hid', !(markers[o.f.id] && map.hasLayer(markers[o.f.id]))));
+    }
+    function glISetActive(id) { glIPins.forEach(o => o.el.classList.toggle('sel', o.f.id === id)); }
+    function glIOpen(f, keepCamera) {                       // place card on the 3D map
+      if (!glI) return;
+      setActive(f.id);
+      if (glIPop) { glIPop.remove(); glIPop = null; }
+      glIPop = new maplibregl.Popup({ className: 'glass-pop gl-pop', closeButton: false, offset: [0, -22], maxWidth: '270px', anchor: 'bottom' })
+        .setLngLat([f.lng, f.lat]).setHTML(popupHTML(f)).addTo(glI);
+      if (!keepCamera) {
+        glI.easeTo({ center: [f.lng, f.lat], zoom: Math.max(glI.getZoom(), 18), duration: 900 });
+        if (window.innerWidth <= 700) document.getElementById('panel').classList.add('hidden');
+      }
+    }
+    function glIMeAdd() {
+      if (!glI || !meDot || glIMe) return;
+      const el = document.createElement('div');
+      el.innerHTML = '<div class="me-dot"><span class="me-ring"></span><span class="me-ring r2"></span><span class="me-core"></span></div>';
+      const p = meDot.getLatLng();
+      glIMe = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([p.lng, p.lat]).addTo(glI);
+    }
+    function glIMeMove(lat, lng) {
+      if (!glI) return;
+      if (!glIMe) glIMeAdd(); else glIMe.setLngLat([lng, lat]);
+    }
+    function glIButtons(on) {
+      viewBtn.textContent = on ? '2D' : '3D';
+      viewBtn.title = T(on ? 'viewTip2d' : 'viewTip');
+      viewBtn.setAttribute('data-i18n-title', on ? 'viewTip2d' : 'viewTip');
+      compassBtn.classList.toggle('show', on);
+    }
+    function glIEnter(keep) {
+      if (glI || flyOn) return;
+      if (!glSupported()) { showCheer(T('viewNoGL'), 4500); return; }
+      const c = map.getCenter(), theme = document.body.dataset.theme === 'light' ? 'light' : 'dark';
+      mapIEl.classList.add('show');
+      glI = new maplibregl.Map({
+        container: 'glI',
+        style: glStyleLite(theme, accent2Color(), [[c.lng, c.lat], [c.lng, c.lat]], beamRing([c.lat, c.lng])),
+        center: keep ? keep.center : [c.lng, c.lat], zoom: keep ? keep.zoom : map.getZoom(),
+        pitch: keep ? keep.pitch : 0, bearing: keep ? keep.bearing : 0,
+        minZoom: 14, maxZoom: 20, maxPitch: 75, fadeDuration: 0, attributionControl: { compact: true }
+      });
+      glI.on('error', e => console.warn('3D map:', e && e.error && e.error.message));
+      glI.on('styleimagemissing', glArrowImage);
+      let ready = false;
+      const init = () => {
+        if (ready || !glI) return;
+        ready = true;
+        glI.getSource('trail').setData(EMPTY_FC);
+        glISetRoute(); glIAddPins(); glIMeAdd();
+        if (!keep) glI.easeTo({ pitch: 52, duration: 1100 });            // tilt in, so it is clear this map can be turned
+      };
+      glI.on('style.load', init); glI.on('load', init);
+      glI.on('rotate', () => { compassBtn.firstElementChild.style.transform = 'rotate(' + (-glI.getBearing()) + 'deg)'; });
+      glI.on('zoom', () => mapIEl.classList.toggle('zl', glI.getZoom() >= 18.4));
+      glI.on('moveend', () => {                                          // the flat map follows, so nothing jumps when you go back to 2D
+        const g = glI.getCenter();
+        glISyncing = true; map.setView([g.lat, g.lng], Math.min(Math.round(glI.getZoom()), 19), { animate: false }); glISyncing = false;
+      });
+      glIButtons(true);
+      compassBtn.firstElementChild.style.transform = 'rotate(' + (keep ? -keep.bearing : 0) + 'deg)';
+      if (!keep) showCheer(T(window.matchMedia('(pointer: coarse)').matches ? 'viewHint' : 'viewHintPc'), 6500);
+    }
+    function glIExit() {
+      if (!glI) return;
+      const g = glI.getCenter(), z = glI.getZoom();
+      if (glIPop) { glIPop.remove(); glIPop = null; }
+      glIPins.forEach(o => o.m.remove()); glIPins = [];
+      if (glIMe) { glIMe.remove(); glIMe = null; }
+      try { glI.remove(); } catch (e) {}
+      glI = null;
+      mapIEl.classList.remove('show', 'zl');
+      glISyncing = true; map.setView([g.lat, g.lng], Math.min(Math.round(z), 19), { animate: false }); glISyncing = false;
+      glIButtons(false);
+    }
+    function glIRestyle() {                                  // dark/bright or language changed while the 3D map is open
+      if (!glI) return;
+      const keep = { center: glI.getCenter().toArray(), zoom: glI.getZoom(), pitch: glI.getPitch(), bearing: glI.getBearing() };
+      glIExit(); glIEnter(keep);
+    }
+    map.on('moveend', () => {                                // the flat map moved by itself (search, chips, directions): the 3D map follows
+      if (!glI || glISyncing) return;
+      const c = map.getCenter();
+      glI.easeTo({ center: [c.lng, c.lat], zoom: map.getZoom(), duration: 900 });
+    });
+    viewBtn.onclick = () => { if (glI) glIExit(); else glIEnter(); };
+    compassBtn.onclick = () => {                             // like Google Maps: first tap faces north, next tap flattens the view
+      if (!glI) return;
+      if (Math.abs(glI.getBearing()) > 1) glI.easeTo({ bearing: 0, duration: 600 });
+      else glI.easeTo({ pitch: glI.getPitch() > 5 ? 0 : 52, duration: 600 });
+    };
 
     document.getElementById('flyPause').onclick = flyToggle;
     document.getElementById('flySpeed').onclick = () => {
