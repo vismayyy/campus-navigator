@@ -627,6 +627,15 @@
     .gl-pop .maplibregl-popup-content { background: var(--solid); color: var(--text); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px;
                                         min-width: 210px; box-shadow: 0 10px 30px rgba(0,0,0,.4); font-family: inherit; }
     .gl-pop.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--solid); }
+
+    /* ---------- MORE MOTION: running light on the route, steps sliding in ---------- */
+    .route-run { opacity: 0; stroke-dasharray: 1 20; filter: drop-shadow(0 0 4px #fff);
+                 animation: runLight 1.4s linear 1.1s infinite, runIn .5s ease 1.1s forwards; }
+    @keyframes runLight { to { stroke-dashoffset: -21; } }
+    @keyframes runIn { to { opacity: 1; } }
+    .step.enter { animation: stepIn .45s cubic-bezier(.2,.9,.3,1) backwards; animation-delay: calc(min(var(--i, 0), 12) * 55ms); }
+    @keyframes stepIn { from { opacity: 0; transform: translateX(-18px); } }
+    @media (prefers-reduced-motion: reduce) { .route-run { display: none; } .step.enter { animation: none; } }
   </style>
 </head>
 <body data-theme="dark">
@@ -1654,6 +1663,7 @@
         run.push(pts[k]);
       }
       flush();
+      L.polyline(pts, { color: '#ffffff', weight: 4, opacity: 0.95, lineCap: 'round', className: 'route-run', interactive: false }).addTo(routeLayer);   // little lights run along the route
       if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         animateLine(under, 1000);
         drawn.forEach(pl => animateLine(pl, 1000));
@@ -1766,7 +1776,7 @@
 
     function stepsHTML(steps, nowIdx) {
       return '<ol class="steps">' + steps.map((s, i) =>
-        `<li class="step${i === nowIdx ? ' now' : ''}" onclick="focusStep(${i})"><span class="si">${s.icon}</span><div><div class="st">${s.text}</div>${s.dist ? `<div class="sd">${T('walkDist', { d: fmtDist(s.dist) })}</div>` : ''}</div></li>`
+        `<li class="step${i === nowIdx ? ' now' : ''}${nowIdx < 0 ? ' enter' : ''}" style="--i:${i}" onclick="focusStep(${i})"><span class="si">${s.icon}</span><div><div class="st">${s.text}</div>${s.dist ? `<div class="sd">${T('walkDist', { d: fmtDist(s.dist) })}</div>` : ''}</div></li>`
       ).join('') + '</ol>';
     }
     function focusStep(i) {
@@ -1823,6 +1833,7 @@
       html += `<details id="stepsDet" ${stepsOpen ? 'open' : ''} ontoggle="stepsOpen = this.open"><summary class="steps-sum">${T('stepsSum', { n: currentSteps.length })}</summary>${stepsHTML(currentSteps, live ? 0 : -1)}</details>`;
       dirResult.innerHTML = html;
       dirBox.scrollTop = keepScroll;
+      if (!live && freshRoute) animateNumbers(dirResult.querySelectorAll('.dir-stats span'));
       if (!live) {
         setActive(b);
         map.closePopup();
@@ -1867,7 +1878,8 @@
           zIndexOffset: 600, keyboard: false
         }).bindTooltip(T('youAreHere'), { direction: 'top' }).addTo(meLayer);
       } else {
-        meCircle.setLatLng([lat, lng]); meCircle.setRadius(rad); meDot.setLatLng([lat, lng]);
+        meCircle.setRadius(rad); glideMe(lat, lng);          // glides to the new spot instead of jumping
+        return;
       }
       glIMeMove(lat, lng);
     }
@@ -2068,7 +2080,8 @@
     let flyTimer = 0, tiltTimer = 0, panelWasHidden = false, flyWalker = null, flyGlow = null, flyCore = null;
     let flyMode = 'tilt';                       // 'gl' = real 3D, 'tilt' = fallback
     let gl = null, glWalker = null, glMarkers = [], glPins = [], glBear = 0, glLoadTimer = 0, glFrameNo = 0;
-    let glI = null, glIPins = [], glISyncing = false, glIMe = null, glIPop = null;   // the map you can rotate and tilt
+    let glI = null, glIPins = [], glISyncing = false, glIMe = null, glIPop = null;
+    let glIRunRaf = 0, glIRunStep = -1, glIHasRoute = false, glIAutoId = 0, glIAutoTimer = 0, glIAuto = false;   // running light + slow showcase spin   // the map you can rotate and tilt
 
     // Height (metres) of the coloured landmark block drawn at each place. These blocks make sure every
     // place is visible in 3D even where OpenStreetMap has no building drawn. Change the numbers freely.
@@ -2676,6 +2689,7 @@
     function glISetRoute() {
       if (!glI || !glI.getSource('path')) return;
       const pts = lastRoute ? pts_of(lastRoute) : [];
+      glIHasRoute = pts.length > 1;
       glI.getSource('path').setData(pts.length > 1 ? lineFeature(pts.map(lngLat)) : EMPTY_FC);
       glI.getSource('beam').setData(pts.length > 1
         ? { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [beamRing(pts[pts.length - 1])] } } : EMPTY_FC);
@@ -2724,6 +2738,8 @@
         { type: 'Feature', properties: { id: f.id, type: f.type }, geometry: { type: 'Point', coordinates: [f.lng, f.lat] } })) } });
       glI.addSource('placesel', { type: 'geojson', data: EMPTY_FC });
       glI.addSource('me', { type: 'geojson', data: EMPTY_FC });
+      glI.addLayer({ id: 'path-run', type: 'line', source: 'path', layout: { 'line-cap': 'round', 'line-join': 'round' },
+                     paint: { 'line-color': '#ffffff', 'line-width': 3.5, 'line-opacity': 0.95, 'line-dasharray': [0, 4, 3] } });
       const flat = { 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport' };
       const size = ['interpolate', ['linear'], ['zoom'], 14, 0.7, 18, 1];
       glI.addLayer({ id: 'places', type: 'symbol', source: 'places', layout: Object.assign({ 'icon-image': ['concat', 'pin-', ['get', 'type']], 'icon-size': size }, flat) });
@@ -2754,6 +2770,7 @@
     }
     function glIOpen(f, keepCamera) {                       // place card on the 3D map
       if (!glI) return;
+      glIAutoStop();
       setActive(f.id);
       if (glIPop) { glIPop.remove(); glIPop = null; }
       glIPop = new maplibregl.Popup({ className: 'glass-pop gl-pop', closeButton: false, offset: [0, -22], maxWidth: '270px', anchor: 'bottom' })
@@ -2796,12 +2813,17 @@
         glI.getSource('trail').setData(EMPTY_FC);
         glISetRoute(); glIBuildLayers(); glIMeAdd();
         if (!keep) glI.easeTo({ pitch: 52, duration: 1100 });            // tilt in, so it is clear this map can be turned
+        if (!reducedMotion()) glIRunRaf = requestAnimationFrame(glIRunLoop);
+        ['pointerdown', 'touchstart', 'wheel'].forEach(ev => glI.getCanvas().addEventListener(ev, glIAutoStop, { passive: true }));
+        if (!keep) glIAutoStart();
       };
       glI.on('style.load', init); glI.on('load', init);
       glI.on('rotate', () => { compassBtn.firstElementChild.style.transform = 'rotate(' + (-glI.getBearing()) + 'deg)'; });
       glI.on('rotatestart', () => { if (glIPop) { glIPop.remove(); glIPop = null; } });      // the place card closes while you turn the map
       glI.on('pitchstart', () => { if (glIPop) { glIPop.remove(); glIPop = null; } });
-      glI.on('moveend', () => {                                          // the flat map follows, so nothing jumps when you go back to 2D
+      glI.on('moveend', () => {
+        if (glIAuto) return;                                             // the slow spin does not need the flat map to follow
+        // the flat map follows, so nothing jumps when you go back to 2D
         const g = glI.getCenter();
         glISyncing = true; map.setView([g.lat, g.lng], Math.min(Math.round(glI.getZoom()), 19), { animate: false }); glISyncing = false;
       });
@@ -2811,6 +2833,7 @@
     }
     function glIExit() {
       if (!glI) return;
+      glIAutoStop(); cancelAnimationFrame(glIRunRaf);
       const g = glI.getCenter(), z = glI.getZoom();
       if (glIPop) { glIPop.remove(); glIPop = null; }
       try { glI.remove(); } catch (e) {}
@@ -2826,15 +2849,80 @@
     }
     map.on('moveend', () => {                                // the flat map moved by itself (search, chips, directions): the 3D map follows
       if (!glI || glISyncing) return;
+      glIAutoStop();
       const c = map.getCenter();
       glI.easeTo({ center: [c.lng, c.lat], zoom: map.getZoom(), duration: 900 });
     });
     viewBtn.onclick = () => { if (glI) glIExit(); else glIEnter(); };
     compassBtn.onclick = () => {                             // like Google Maps: first tap faces north, next tap flattens the view
       if (!glI) return;
+      glIAutoStop();
       if (Math.abs(glI.getBearing()) > 1) glI.easeTo({ bearing: 0, duration: 600 });
       else glI.easeTo({ pitch: glI.getPitch() > 5 ? 0 : 52, duration: 600 });
     };
+
+    // ================= MORE MOTION =================
+    function reducedMotion() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+    // running light on the 3D map's route (the line's dashes are stepped forward a few times a second)
+    const GL_DASH_SEQ = [[0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0],
+                         [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5]];
+    function glIRunLoop(ts) {
+      if (!glI) return;
+      glIRunRaf = requestAnimationFrame(glIRunLoop);
+      if (!glIHasRoute || !glI.getLayer('path-run')) return;
+      const n = Math.floor(ts / 70) % GL_DASH_SEQ.length;
+      if (n !== glIRunStep) { glIRunStep = n; glI.setPaintProperty('path-run', 'line-dasharray', GL_DASH_SEQ[n]); }
+    }
+
+    // slow showcase spin: if you leave the 3D map alone for a few seconds the camera circles the campus; any touch stops it
+    function glIAutoStop() { clearTimeout(glIAutoTimer); glIAuto = false; cancelAnimationFrame(glIAutoId); }
+    function glIAutoStart() {
+      glIAutoStop();
+      if (reducedMotion()) return;
+      glIAutoTimer = setTimeout(() => {
+        if (!glI || glIPop) return;
+        glIAuto = true;
+        let last = performance.now();
+        (function spin(now) {
+          if (!glI || !glIAuto) return;
+          glI.setBearing((glI.getBearing() + (now - last) * 0.006) % 360);      // about 6 degrees a second
+          last = now; glIAutoId = requestAnimationFrame(spin);
+        })(last);
+      }, 4500);
+    }
+
+    // numbers roll up from 0 (distance and minutes in Directions)
+    function animateNumbers(els) {
+      if (reducedMotion()) return;
+      els.forEach(el => {
+        const text = el.textContent, nums = text.match(/\d+(?:\.\d+)?/g);
+        if (!nums) return;
+        const t0 = performance.now();
+        (function step(now) {
+          const k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3);
+          let i = 0;
+          el.textContent = text.replace(/\d+(?:\.\d+)?/g, m => parseFloat(nums[i++] * 1 * e).toFixed((m.split('.')[1] || '').length));
+          if (k < 1) requestAnimationFrame(step);
+        })(t0);
+      });
+    }
+
+    // your location dot glides between GPS readings
+    let meAnim = 0;
+    function glideMe(lat, lng) {
+      cancelAnimationFrame(meAnim);
+      const from = meDot.getLatLng(), d = hav([from.lat, from.lng], [lat, lng]);
+      if (reducedMotion() || d < 0.5 || d > 80) {                     // tiny step or a big jump: no glide
+        meDot.setLatLng([lat, lng]); meCircle.setLatLng([lat, lng]); glIMeMove(lat, lng); return;
+      }
+      const t0 = performance.now();
+      (function step(now) {
+        const k = Math.min(1, (now - t0) / 900), la = from.lat + (lat - from.lat) * k, ln = from.lng + (lng - from.lng) * k;
+        meDot.setLatLng([la, ln]); meCircle.setLatLng([la, ln]); glIMeMove(la, ln);
+        if (k < 1) meAnim = requestAnimationFrame(step);
+      })(t0);
+    }
 
     document.getElementById('flyPause').onclick = flyToggle;
     document.getElementById('flySpeed').onclick = () => {
