@@ -2680,20 +2680,78 @@
       glI.getSource('beam').setData(pts.length > 1
         ? { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [beamRing(pts[pts.length - 1])] } } : EMPTY_FC);
     }
-    function glIAddPins() {
-      glIPins = facilities.map(f => {
-        const el = glPinEl(f, false);
-        el.classList.add('on');
-        el.addEventListener('click', e => { e.stopPropagation(); glIOpen(f, false); });
-        return { f, el, m: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([f.lng, f.lat]).addTo(glI) };
+    // The pins are drawn inside the map itself (not as separate screen overlays), so they stay exactly on their
+    // place while you rotate, tilt and zoom.
+    function glIPinImage(t, selected) {
+      const dark = document.body.dataset.theme !== 'light';
+      const d = selected ? 36 : 26, size = d + 14;                       // pin size, plus room for the glow
+      const c = document.createElement('canvas'); c.width = c.height = size * 2;
+      const x = c.getContext('2d'); x.scale(2, 2);
+      x.shadowColor = t.color; x.shadowBlur = selected ? 10 : 6;
+      x.beginPath(); x.arc(size / 2, size / 2, d / 2 - 1.5, 0, Math.PI * 2);
+      x.fillStyle = dark ? '#14172e' : '#ffffff'; x.fill();
+      x.shadowBlur = 0; x.lineWidth = selected ? 3 : 2.5; x.strokeStyle = t.color; x.stroke();
+      x.font = Math.round(d * 0.52) + "px 'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif";
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000';
+      x.fillText(t.emoji, size / 2, size / 2 + 1);
+      return x.getImageData(0, 0, size * 2, size * 2);
+    }
+    function glILabelImage(text) {                                          // the name tag under the selected pin
+      const dark = document.body.dataset.theme !== 'light', font = "600 13px 'Poppins','Noto Sans Kannada',sans-serif";
+      const m = document.createElement('canvas').getContext('2d'); m.font = font;
+      const w = Math.ceil(m.measureText(text).width) + 20, h = 26, r = 9;
+      const c = document.createElement('canvas'); c.width = (w + 4) * 2; c.height = (h + 4) * 2;
+      const x = c.getContext('2d'); x.scale(2, 2); x.translate(2, 2);
+      x.beginPath();
+      x.moveTo(r, 0); x.arcTo(w, 0, w, h, r); x.arcTo(w, h, 0, h, r); x.arcTo(0, h, 0, 0, r); x.arcTo(0, 0, w, 0, r); x.closePath();
+      x.fillStyle = dark ? '#1c2040' : '#ffffff'; x.fill();
+      x.lineWidth = 1; x.strokeStyle = dark ? 'rgba(255,255,255,.28)' : 'rgba(20,33,61,.2)'; x.stroke();
+      x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = dark ? '#ffffff' : '#14213d';
+      x.fillText(text, w / 2, h / 2 + 1);
+      return x.getImageData(0, 0, c.width, c.height);
+    }
+    function glIPinTap(e) {
+      const id = e.features && e.features[0] && e.features[0].properties.id;
+      const f = facilities.find(x => x.id === id);
+      if (f) glIOpen(f, false);
+    }
+    function glIBuildLayers() {
+      Object.keys(TYPE).forEach(k => {
+        glI.addImage('pin-' + k, glIPinImage(TYPE[k], false), { pixelRatio: 2 });
+        glI.addImage('pinsel-' + k, glIPinImage(TYPE[k], true), { pixelRatio: 2 });
+      });
+      glI.addSource('places', { type: 'geojson', data: { type: 'FeatureCollection', features: facilities.map(f => (
+        { type: 'Feature', properties: { id: f.id, type: f.type }, geometry: { type: 'Point', coordinates: [f.lng, f.lat] } })) } });
+      glI.addSource('placesel', { type: 'geojson', data: EMPTY_FC });
+      glI.addSource('me', { type: 'geojson', data: EMPTY_FC });
+      const flat = { 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport' };
+      const size = ['interpolate', ['linear'], ['zoom'], 14, 0.7, 18, 1];
+      glI.addLayer({ id: 'places', type: 'symbol', source: 'places', layout: Object.assign({ 'icon-image': ['concat', 'pin-', ['get', 'type']], 'icon-size': size }, flat) });
+      glI.addLayer({ id: 'placesel', type: 'symbol', source: 'placesel', layout: Object.assign({ 'icon-image': ['concat', 'pinsel-', ['get', 'type']], 'icon-size': size }, flat) });
+      glI.addLayer({ id: 'placelbl', type: 'symbol', source: 'placesel', layout: Object.assign({ 'icon-image': 'lbl', 'icon-anchor': 'top', 'icon-offset': [0, 20] }, flat) });
+      glI.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 18, 'circle-color': '#3b82f6', 'circle-opacity': 0.28, 'circle-blur': 0.6, 'circle-pitch-alignment': 'viewport' } });
+      glI.addLayer({ id: 'me-core', type: 'circle', source: 'me', paint: { 'circle-radius': 8, 'circle-color': '#3b82f6', 'circle-stroke-width': 3, 'circle-stroke-color': '#ffffff', 'circle-pitch-alignment': 'viewport' } });
+      ['places', 'placesel'].forEach(l => {
+        glI.on('click', l, glIPinTap);
+        glI.on('mouseenter', l, () => { glI.getCanvas().style.cursor = 'pointer'; });
+        glI.on('mouseleave', l, () => { glI.getCanvas().style.cursor = ''; });
       });
       glIFilterPins(); glISetActive(selectedId);
     }
-    function glIFilterPins() {                              // same places as the flat map (chips, search)
-      if (!glI) return;
-      glIPins.forEach(o => o.el.classList.toggle('hid', !(markers[o.f.id] && map.hasLayer(markers[o.f.id]))));
+    function glIFilterPins() {                                              // same places as the flat map (chips, search)
+      if (!glI || !glI.getLayer('places')) return;
+      const ids = facilities.filter(f => markers[f.id] && map.hasLayer(markers[f.id])).map(f => f.id);
+      const flt = ids.length ? ['match', ['get', 'id'], ids, true, false] : ['==', 1, 0];
+      ['places', 'placesel', 'placelbl'].forEach(l => glI.setFilter(l, flt));
     }
-    function glISetActive(id) { glIPins.forEach(o => o.el.classList.toggle('sel', o.f.id === id)); }
+    function glISetActive(id) {
+      if (!glI || !glI.getSource('placesel')) return;
+      const f = facilities.find(x => x.id === id);
+      if (!f) { glI.getSource('placesel').setData(EMPTY_FC); return; }
+      if (glI.hasImage('lbl')) glI.removeImage('lbl');
+      glI.addImage('lbl', glILabelImage(pname(f)), { pixelRatio: 2 });
+      glI.getSource('placesel').setData({ type: 'Feature', properties: { id: f.id, type: f.type }, geometry: { type: 'Point', coordinates: [f.lng, f.lat] } });
+    }
     function glIOpen(f, keepCamera) {                       // place card on the 3D map
       if (!glI) return;
       setActive(f.id);
@@ -2705,17 +2763,12 @@
         if (window.innerWidth <= 700) document.getElementById('panel').classList.add('hidden');
       }
     }
-    function glIMeAdd() {
-      if (!glI || !meDot || glIMe) return;
-      const el = document.createElement('div');
-      el.innerHTML = '<div class="me-dot"><span class="me-ring"></span><span class="me-ring r2"></span><span class="me-core"></span></div>';
-      const p = meDot.getLatLng();
-      glIMe = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([p.lng, p.lat]).addTo(glI);
+    function glIMeSet(lat, lng) {
+      if (!glI || !glI.getSource('me')) return;
+      glI.getSource('me').setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lng, lat] } });
     }
-    function glIMeMove(lat, lng) {
-      if (!glI) return;
-      if (!glIMe) glIMeAdd(); else glIMe.setLngLat([lng, lat]);
-    }
+    function glIMeAdd() { if (glI && meDot) { const p = meDot.getLatLng(); glIMeSet(p.lat, p.lng); } }
+    function glIMeMove(lat, lng) { glIMeSet(lat, lng); }
     function glIButtons(on) {
       viewBtn.textContent = on ? '2D' : '3D';
       viewBtn.title = T(on ? 'viewTip2d' : 'viewTip');
@@ -2741,12 +2794,13 @@
         if (ready || !glI) return;
         ready = true;
         glI.getSource('trail').setData(EMPTY_FC);
-        glISetRoute(); glIAddPins(); glIMeAdd();
+        glISetRoute(); glIBuildLayers(); glIMeAdd();
         if (!keep) glI.easeTo({ pitch: 52, duration: 1100 });            // tilt in, so it is clear this map can be turned
       };
       glI.on('style.load', init); glI.on('load', init);
       glI.on('rotate', () => { compassBtn.firstElementChild.style.transform = 'rotate(' + (-glI.getBearing()) + 'deg)'; });
-      glI.on('zoom', () => mapIEl.classList.toggle('zl', glI.getZoom() >= 18.4));
+      glI.on('rotatestart', () => { if (glIPop) { glIPop.remove(); glIPop = null; } });      // the place card closes while you turn the map
+      glI.on('pitchstart', () => { if (glIPop) { glIPop.remove(); glIPop = null; } });
       glI.on('moveend', () => {                                          // the flat map follows, so nothing jumps when you go back to 2D
         const g = glI.getCenter();
         glISyncing = true; map.setView([g.lat, g.lng], Math.min(Math.round(glI.getZoom()), 19), { animate: false }); glISyncing = false;
@@ -2759,8 +2813,6 @@
       if (!glI) return;
       const g = glI.getCenter(), z = glI.getZoom();
       if (glIPop) { glIPop.remove(); glIPop = null; }
-      glIPins.forEach(o => o.m.remove()); glIPins = [];
-      if (glIMe) { glIMe.remove(); glIMe = null; }
       try { glI.remove(); } catch (e) {}
       glI = null;
       mapIEl.classList.remove('show', 'zl');
